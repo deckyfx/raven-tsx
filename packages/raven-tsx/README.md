@@ -152,6 +152,8 @@ The files are those of [Solid](#solid) on Bun, unchanged.
 
 For TypeScript the package has declarations of its own under Node.js (`"moduleResolution": "NodeNext"`), which need no types of Bun; resolved as a bundler (tsx, esbuild, Vite), the sources are the types, with `@types/bun`. `WebView` works on Node.js 26 too, through `node:ffi`, as Raven's Node.js binding has no `raven_web.h`: `node:ffi` is experimental there, and says so once on stderr. From Node.js 26.9 it is there by default; 26.1 to 26.8 need `--experimental-ffi`. With the permission model, it also needs `--allow-ffi`. On an older Node.js, `registerWebView` and `webFunctions()` throw a `RavenError` that says so. `SystemWebView`, the web engine of the system, is in the binding, and needs nothing more.
 
+An address that `raven` (the binding) gives is a `bigint` on Node.js, where Raven's Node.js binding keeps all 64 bits of a pointer (Android tags its pointers in the top byte, which a number would lose), and a number on Bun, as bun:ffi gives it; the types are those of Bun. Both runtimes take either kind back, so passing on what the binding gave needs nothing. Arithmetic on an address, or comparing it with a number, does: `BigInt(address) + 16n` and `Number(userData)` work on both.
+
 ## How props work
 
 The components, with their props, are generated from Raven's own schema.
@@ -180,7 +182,11 @@ Events with a value give it to the function, at each change. A `TextInput` gives
 | `Table` | `OnChanged`, `OnActivated` | row |
 | `Table` | `OnSort` | column, and whether it is descending |
 | `Table` | `OnCellEdited` | row, column and the text typed in a cell of an `Editable` column |
-| `DatePicker` | `OnChanged` | `"YYYY-MM-DD"` |
+| `TreeTable` | `OnChanged`, `OnActivated` | row shown, as `Selected` counts it (`Rtree_table_get_row_node` gives its node) |
+| `TreeTable` | `OnSort` | column, and whether it is descending |
+| `TreeTable` | `OnExpanded` | node, and whether it is open now |
+| `DatePicker` | `OnChanged` | `"YYYY-MM-DD"` (in a range, its first day) |
+| `DatePicker` | `OnSelection` | the first and the last day of a range, `"YYYY-MM-DD"` each |
 | `TimePicker` | `OnChanged` | `"HH:MM:SS"` |
 | `Rating` | `OnChanged` | `number` |
 | `Pagination` | `OnChanged` | page, from 0 |
@@ -194,6 +200,10 @@ Events with a value give it to the function, at each change. A `TextInput` gives
 | `MapView` | `OnTile`, `OnTileCancelled` | z, x, y of a tile asked for, or no longer wanted |
 | `TextEditor` | `OnChanged`, `OnCompletion` | its text, the start of the word |
 | `TextEditor` | `OnZoom` | `number` |
+| `RichTextEditor` | `OnChanged` | its document, in Markdown |
+| `RichTextEditor` | `OnLink` | the address of a link followed (given, it takes the place of what the link does) |
+| `RichTextEditor` | `OnSelection` | nothing: the selection or the caret moved |
+| `VideoView` | `OnFullscreen` | whether full screen is asked for (given, the controls get the button) |
 | `ColorPicker` | `OnChanged` | `"#RRGGBB"`, or `"#RRGGBBAA"` when it is not opaque |
 | `Label` | `OnLink` | the address of the link |
 | `DiffView` | `OnLineClicked` | `"Left"` or `"Right"`, the line on that side from 1, and whether its number was clicked |
@@ -357,6 +367,12 @@ The data of a few widgets is given as props. Rows of a `TreeView` have new handl
 <TreeView Items={[{ Text: "World", Expanded: true, Children: [{ Text: "Sky" }] }]} />
 <Timeline Markup={`<Track Name="Camera"><Clip Start="0" Length="3"/></Track>`} />
 <Image Texture={raven.Rtexture_create_from_pixels(pixels, width, height)} />
+```
+
+Raven reads the elements inside a widget before its attributes. A `TreeTable` whose rows are in `Markup` takes its columns there too, as `<Column>` elements before the rows, not in `Columns`, which would come too late for them:
+
+```tsx
+<TreeTable Markup={`<Column Header="Name"/><Column Header="Size"/><Row Cells="src|"><Row Cells="main.c|4"/></Row>`} />
 ```
 
 A `Plot` takes its curves in `Series` and the lines the user drags in `DragLines`. The numbers are lists or `Float64Array`s, handed to Raven as they are: a new render sends only what changed, and a new array is what says that values changed. Streaming a million points with `Rplot_add_point` works too: leave `Y` out of that series.

@@ -111,11 +111,20 @@ export const Viewport = tag<Props.ViewportProps>("Viewport");
 /** A web page shown by the engine of the system (WKWebView on macOS and iOS) over the widget; elsewhere a message. */
 export const SystemWebView = tag<Props.SystemWebViewProps>("SystemWebView");
 
+/** A video (or a sound) played by the media framework of the system, with controls; elsewhere a message. */
+export const VideoView = tag<Props.VideoViewProps>("VideoView");
+
 /** A widget painted and measured by the application. */
 export const Custom = tag<Props.CustomProps>("Custom");
 
 /** Text of several lines: notes, code. */
 export const TextEditor = tag<Props.TextEditorProps>("TextEditor");
+
+/** A diagram written in Mermaid (flowchart, sequence, state, pie), drawn natively. */
+export const MermaidView = tag<Props.MermaidViewProps>("MermaidView");
+
+/** Styled text edited: paragraphs, titles, lists, quotes, code; bold, italic, underlined, struck, links; read and written as Markdown, written as HTML. */
+export const RichTextEditor = tag<Props.RichTextEditorProps>("RichTextEditor");
 
 /** The differences between two texts or files, or a patch: one column or side by side, unchanged lines folded, the words that changed marked. */
 export const DiffView = tag<Props.DiffViewProps>("DiffView");
@@ -146,6 +155,9 @@ export const BlockEditor = tag<Props.BlockEditorProps>("BlockEditor");
 
 /** Rows of cells under columns that can be resized and sorted: Column and Row elements; any number of rows. */
 export const Table = tag<Props.TableProps>("Table");
+
+/** A table whose rows nest (files and folders, an outline): Column elements, and Row (or Item) elements that hold rows, with Cells, Icon="raven:folder", Expanded and HasChildren; sorting keeps the hierarchy. */
+export const TreeTable = tag<Props.TreeTableProps>("TreeTable");
 
 /** A date, chosen in a calendar that drops down. */
 export const DatePicker = tag<Props.DatePickerProps>("DatePicker");

@@ -66,9 +66,20 @@ function _text(pointer) {
 	return pointer ? _lib._text(pointer) : null;
 }
 
-/** An address read from memory, as a pointer. */
+/** An address read from memory, as a pointer: a bigint, or null. */
 function _address(value) {
-	return value === 0n ? null : Number(value);
+	return value === 0n ? null : value;
+}
+
+/** An address to write into memory, checked as the addon checks one: 0n for null. */
+function _to_address(value) {
+	if (value === null || value === undefined) {
+		return 0n;
+	}
+	if (typeof value === "bigint" ? value < 0n || value > 0xffffffffffffffffn : !(Number.isSafeInteger(value) && value >= 0)) {
+		throw new RangeError("Raven: an address is a bigint, or a number that is an integer from 0 to 2^53 - 1");
+	}
+	return BigInt(value);
 }
 
 /** Texts written by the library as an array of addresses. */
@@ -94,7 +105,7 @@ export class RStruct {
 	/** Remembers what a field points to, and writes its address there. */
 	_point(field, offset, value) {
 		(this._kept ??= new Map()).set(field, value ?? this._bytes);
-		this._view.setBigUint64(offset, value === null ? 0n : BigInt(_lib._ptr(value)), true);
+		this._view.setBigUint64(offset, value === null ? 0n : (_lib._ptr(value) ?? 0n), true);
 	}
 }
 
@@ -122,12 +133,12 @@ function _back(value, pointer) {
 
 /** The bytes at an address of the library, as bun:ffi gives them: valid as long as that memory is. */
 export function toArrayBuffer(pointer, byteOffset = 0, byteLength) {
-	return _view_of(pointer + byteOffset, byteLength);
+	return _view_of(pointer, byteLength, byteOffset);
 }
 
-/** The address of memory of JavaScript, as bun:ffi gives it: what the memory is, it stays while the view lives. */
+/** The address of memory of JavaScript, as a bigint: what the memory is, it stays while the view lives. */
 export function ptr(view, byteOffset = 0) {
-	return _lib._ptr(view) + byteOffset;
+	return _lib._ptr(view, byteOffset);
 }
 
 /** An enumeration, as TypeScript makes them: each name, and each value to its name. */
@@ -142,7 +153,7 @@ function _enum(items) {
 
 export const RAVEN_VERSION_MAJOR = 0;
 export const RAVEN_VERSION_MINOR = 3;
-export const RAVEN_VERSION_PATCH = 0;
+export const RAVEN_VERSION_PATCH = 1;
 export const RAVEN_API_VERSION = "0.3";
 export const R_FALSE = 0;
 export const R_TRUE = 1;
@@ -233,6 +244,13 @@ export const RWindowSystem = _enum({
 	R_WINDOW_SYSTEM_UIKIT: 151,
 });
 export const { R_WINDOW_SYSTEM_NONE, R_WINDOW_SYSTEM_WIN32, R_WINDOW_SYSTEM_X11, R_WINDOW_SYSTEM_WAYLAND, R_WINDOW_SYSTEM_COCOA, R_WINDOW_SYSTEM_EMSCRIPTEN, R_WINDOW_SYSTEM_ANDROID, R_WINDOW_SYSTEM_UIKIT } = RWindowSystem;
+
+export const RRemember = _enum({
+	R_REMEMBER_DEFAULT: 3344,
+	R_REMEMBER_ALWAYS: 3345,
+	R_REMEMBER_NEVER: 3346,
+});
+export const { R_REMEMBER_DEFAULT, R_REMEMBER_ALWAYS, R_REMEMBER_NEVER } = RRemember;
 
 export const RTextInputType = _enum({
 	R_TEXT_INPUT_TYPE_TEXT: 2912,
@@ -672,8 +690,12 @@ export const RWidgetType = _enum({
 	R_WIDGET_CAROUSEL: 566,
 	R_WIDGET_SYSTEM_WEB_VIEW: 567,
 	R_WIDGET_DIFF_VIEW: 568,
+	R_WIDGET_MERMAID_VIEW: 569,
+	R_WIDGET_TREE_TABLE: 570,
+	R_WIDGET_RICH_TEXT_EDITOR: 571,
+	R_WIDGET_VIDEO_VIEW: 572,
 });
-export const { R_WIDGET_VBOX, R_WIDGET_HBOX, R_WIDGET_GRID, R_WIDGET_UNIFORM_GRID, R_WIDGET_OVERLAY, R_WIDGET_BORDER, R_WIDGET_SIZE_BOX, R_WIDGET_SPACER, R_WIDGET_SCROLL_BOX, R_WIDGET_SPLITTER, R_WIDGET_WRAP_BOX, R_WIDGET_CANVAS, R_WIDGET_SWITCHER, R_WIDGET_TAB_VIEW, R_WIDGET_EXPANDER, R_WIDGET_LABEL, R_WIDGET_BUTTON, R_WIDGET_CHECKBOX, R_WIDGET_SLIDER, R_WIDGET_PROGRESSBAR, R_WIDGET_IMAGE, R_WIDGET_TEXT_INPUT, R_WIDGET_SPIN_BOX, R_WIDGET_COMBO_BOX, R_WIDGET_SEPARATOR, R_WIDGET_LIST_VIEW, R_WIDGET_TREE_VIEW, R_WIDGET_MENU_BAR, R_WIDGET_MENU, R_WIDGET_MENU_ITEM, R_WIDGET_VIEWPORT, R_WIDGET_CUSTOM, R_WIDGET_TEXT_EDITOR, R_WIDGET_HEADER_BAR, R_WIDGET_DOCK_AREA, R_WIDGET_ISLAND, R_WIDGET_FILE_BROWSER, R_WIDGET_BACKGROUND_BLUR, R_WIDGET_COLOR_PICKER, R_WIDGET_TIMELINE, R_WIDGET_NODE_GRAPH, R_WIDGET_TILE_VIEW, R_WIDGET_BLOCK_EDITOR, R_WIDGET_TABLE, R_WIDGET_DATE_PICKER, R_WIDGET_TIME_PICKER, R_WIDGET_TOAST, R_WIDGET_BREADCRUMB, R_WIDGET_RATING, R_WIDGET_PAGINATION, R_WIDGET_PLOT, R_WIDGET_PDF_VIEW, R_WIDGET_CHART, R_WIDGET_MAP_VIEW, R_WIDGET_CAROUSEL, R_WIDGET_SYSTEM_WEB_VIEW, R_WIDGET_DIFF_VIEW } = RWidgetType;
+export const { R_WIDGET_VBOX, R_WIDGET_HBOX, R_WIDGET_GRID, R_WIDGET_UNIFORM_GRID, R_WIDGET_OVERLAY, R_WIDGET_BORDER, R_WIDGET_SIZE_BOX, R_WIDGET_SPACER, R_WIDGET_SCROLL_BOX, R_WIDGET_SPLITTER, R_WIDGET_WRAP_BOX, R_WIDGET_CANVAS, R_WIDGET_SWITCHER, R_WIDGET_TAB_VIEW, R_WIDGET_EXPANDER, R_WIDGET_LABEL, R_WIDGET_BUTTON, R_WIDGET_CHECKBOX, R_WIDGET_SLIDER, R_WIDGET_PROGRESSBAR, R_WIDGET_IMAGE, R_WIDGET_TEXT_INPUT, R_WIDGET_SPIN_BOX, R_WIDGET_COMBO_BOX, R_WIDGET_SEPARATOR, R_WIDGET_LIST_VIEW, R_WIDGET_TREE_VIEW, R_WIDGET_MENU_BAR, R_WIDGET_MENU, R_WIDGET_MENU_ITEM, R_WIDGET_VIEWPORT, R_WIDGET_CUSTOM, R_WIDGET_TEXT_EDITOR, R_WIDGET_HEADER_BAR, R_WIDGET_DOCK_AREA, R_WIDGET_ISLAND, R_WIDGET_FILE_BROWSER, R_WIDGET_BACKGROUND_BLUR, R_WIDGET_COLOR_PICKER, R_WIDGET_TIMELINE, R_WIDGET_NODE_GRAPH, R_WIDGET_TILE_VIEW, R_WIDGET_BLOCK_EDITOR, R_WIDGET_TABLE, R_WIDGET_DATE_PICKER, R_WIDGET_TIME_PICKER, R_WIDGET_TOAST, R_WIDGET_BREADCRUMB, R_WIDGET_RATING, R_WIDGET_PAGINATION, R_WIDGET_PLOT, R_WIDGET_PDF_VIEW, R_WIDGET_CHART, R_WIDGET_MAP_VIEW, R_WIDGET_CAROUSEL, R_WIDGET_SYSTEM_WEB_VIEW, R_WIDGET_DIFF_VIEW, R_WIDGET_MERMAID_VIEW, R_WIDGET_TREE_TABLE, R_WIDGET_RICH_TEXT_EDITOR, R_WIDGET_VIDEO_VIEW } = RWidgetType;
 
 export const RHAlign = _enum({
 	R_HALIGN_FILL: 576,
@@ -896,6 +918,25 @@ export const RSystemWebViewEvent = _enum({
 });
 export const { R_SYSTEM_WEB_VIEW_NAVIGATED, R_SYSTEM_WEB_VIEW_TITLE, R_SYSTEM_WEB_VIEW_LOADING, R_SYSTEM_WEB_VIEW_LOADED, R_SYSTEM_WEB_VIEW_FAILED } = RSystemWebViewEvent;
 
+export const RMediaState = _enum({
+	R_MEDIA_EMPTY: 3280,
+	R_MEDIA_LOADING: 3281,
+	R_MEDIA_PAUSED: 3282,
+	R_MEDIA_PLAYING: 3283,
+	R_MEDIA_ENDED: 3284,
+	R_MEDIA_ERROR: 3285,
+});
+export const { R_MEDIA_EMPTY, R_MEDIA_LOADING, R_MEDIA_PAUSED, R_MEDIA_PLAYING, R_MEDIA_ENDED, R_MEDIA_ERROR } = RMediaState;
+
+export const RMediaEvent = _enum({
+	R_MEDIA_EVENT_STATE: 3288,
+	R_MEDIA_EVENT_LOADED: 3289,
+	R_MEDIA_EVENT_TIME: 3290,
+	R_MEDIA_EVENT_ENDED: 3291,
+	R_MEDIA_EVENT_ERROR: 3292,
+});
+export const { R_MEDIA_EVENT_STATE, R_MEDIA_EVENT_LOADED, R_MEDIA_EVENT_TIME, R_MEDIA_EVENT_ENDED, R_MEDIA_EVENT_ERROR } = RMediaEvent;
+
 export const RTableSelectionMode = _enum({
 	R_TABLE_SELECTION_SINGLE: 3008,
 	R_TABLE_SELECTION_MULTIPLE: 3009,
@@ -909,6 +950,12 @@ export const RTableColumnKind = _enum({
 	R_TABLE_COLUMN_PROGRESS: 3026,
 });
 export const { R_TABLE_COLUMN_TEXT, R_TABLE_COLUMN_CHECK, R_TABLE_COLUMN_PROGRESS } = RTableColumnKind;
+
+export const RDateSelectionMode = _enum({
+	R_DATE_SELECTION_SINGLE: 3328,
+	R_DATE_SELECTION_RANGE: 3329,
+});
+export const { R_DATE_SELECTION_SINGLE, R_DATE_SELECTION_RANGE } = RDateSelectionMode;
 
 export const RSyntax = _enum({
 	R_SYNTAX_NONE: 832,
@@ -960,6 +1007,28 @@ export const RMarkerKind = _enum({
 	R_MARKER_INFO: 850,
 });
 export const { R_MARKER_ERROR, R_MARKER_WARNING, R_MARKER_INFO } = RMarkerKind;
+
+export const RRichTextStyle = _enum({
+	R_RICH_TEXT_BOLD: 1,
+	R_RICH_TEXT_ITALIC: 2,
+	R_RICH_TEXT_UNDERLINE: 4,
+	R_RICH_TEXT_STRIKETHROUGH: 8,
+	R_RICH_TEXT_CODE: 16,
+	R_RICH_TEXT_LINK: 32,
+});
+export const { R_RICH_TEXT_BOLD, R_RICH_TEXT_ITALIC, R_RICH_TEXT_UNDERLINE, R_RICH_TEXT_STRIKETHROUGH, R_RICH_TEXT_CODE, R_RICH_TEXT_LINK } = RRichTextStyle;
+
+export const RRichTextBlock = _enum({
+	R_RICH_TEXT_PARAGRAPH: 3264,
+	R_RICH_TEXT_HEADING_1: 3265,
+	R_RICH_TEXT_HEADING_2: 3266,
+	R_RICH_TEXT_HEADING_3: 3267,
+	R_RICH_TEXT_BULLET_LIST: 3268,
+	R_RICH_TEXT_NUMBERED_LIST: 3269,
+	R_RICH_TEXT_QUOTE: 3270,
+	R_RICH_TEXT_CODE_BLOCK: 3271,
+});
+export const { R_RICH_TEXT_PARAGRAPH, R_RICH_TEXT_HEADING_1, R_RICH_TEXT_HEADING_2, R_RICH_TEXT_HEADING_3, R_RICH_TEXT_BULLET_LIST, R_RICH_TEXT_NUMBERED_LIST, R_RICH_TEXT_QUOTE, R_RICH_TEXT_CODE_BLOCK } = RRichTextBlock;
 
 export const RHeaderButtons = _enum({
 	R_HEADER_NO_BUTTONS: 0,
@@ -1059,6 +1128,22 @@ export const RDiffFlags = _enum({
 });
 export const { R_DIFF_IGNORE_TRAILING_SPACE, R_DIFF_IGNORE_SPACE, R_DIFF_IGNORE_CASE } = RDiffFlags;
 
+export const RMermaidKind = _enum({
+	R_MERMAID_NONE: 3312,
+	R_MERMAID_FLOWCHART: 3313,
+	R_MERMAID_SEQUENCE: 3314,
+	R_MERMAID_STATE: 3315,
+	R_MERMAID_PIE: 3316,
+});
+export const { R_MERMAID_NONE, R_MERMAID_FLOWCHART, R_MERMAID_SEQUENCE, R_MERMAID_STATE, R_MERMAID_PIE } = RMermaidKind;
+
+export const RMermaidFit = _enum({
+	R_MERMAID_FIT_WIDTH: 3320,
+	R_MERMAID_FIT_NONE: 3321,
+	R_MERMAID_FIT_CONTAIN: 3322,
+});
+export const { R_MERMAID_FIT_WIDTH, R_MERMAID_FIT_NONE, R_MERMAID_FIT_CONTAIN } = RMermaidFit;
+
 export const RNotificationUrgency = _enum({
 	R_NOTIFICATION_LOW: 1264,
 	R_NOTIFICATION_NORMAL: 1265,
@@ -1152,6 +1237,15 @@ export const RHaptic = _enum({
 	R_HAPTIC_ERROR: 3126,
 });
 export const { R_HAPTIC_LIGHT, R_HAPTIC_MEDIUM, R_HAPTIC_HEAVY, R_HAPTIC_SELECTION, R_HAPTIC_SUCCESS, R_HAPTIC_WARNING, R_HAPTIC_ERROR } = RHaptic;
+
+export const RDeviceRequest = _enum({
+	R_DEVICE_REQUEST_OPEN_FILES: 3152,
+	R_DEVICE_REQUEST_SAVE_FILE: 3153,
+	R_DEVICE_REQUEST_SELECT_FOLDER: 3154,
+	R_DEVICE_REQUEST_TAKE_PHOTO: 3155,
+	R_DEVICE_REQUEST_PICK_PHOTOS: 3156,
+});
+export const { R_DEVICE_REQUEST_OPEN_FILES, R_DEVICE_REQUEST_SAVE_FILE, R_DEVICE_REQUEST_SELECT_FOLDER, R_DEVICE_REQUEST_TAKE_PHOTO, R_DEVICE_REQUEST_PICK_PHOTOS } = RDeviceRequest;
 
 export const RMotion = _enum({
 	R_MOTION_SNAPPY: 800,
@@ -1362,28 +1456,28 @@ export class RAllocator extends RStruct {
 		return _address(this._view.getBigUint64(0, true));
 	}
 	set alloc(value) {
-		this._view.setBigUint64(0, BigInt(value ?? 0), true);
+		this._view.setBigUint64(0, _to_address(value), true);
 	}
 
 	get realloc() {
 		return _address(this._view.getBigUint64(8, true));
 	}
 	set realloc(value) {
-		this._view.setBigUint64(8, BigInt(value ?? 0), true);
+		this._view.setBigUint64(8, _to_address(value), true);
 	}
 
 	get free() {
 		return _address(this._view.getBigUint64(16, true));
 	}
 	set free(value) {
-		this._view.setBigUint64(16, BigInt(value ?? 0), true);
+		this._view.setBigUint64(16, _to_address(value), true);
 	}
 
 	get user_data() {
 		return _address(this._view.getBigUint64(24, true));
 	}
 	set user_data(value) {
-		this._view.setBigUint64(24, BigInt(value ?? 0), true);
+		this._view.setBigUint64(24, _to_address(value), true);
 	}
 }
 
@@ -1534,7 +1628,7 @@ export class RDataItem extends RStruct {
 		return _address(this._view.getBigUint64(8, true));
 	}
 	set data(value) {
-		this._view.setBigUint64(8, BigInt(value ?? 0), true);
+		this._view.setBigUint64(8, _to_address(value), true);
 	}
 
 	get size() {
@@ -1657,21 +1751,21 @@ export class RNativeWindow extends RStruct {
 		return _address(this._view.getBigUint64(8, true));
 	}
 	set display(value) {
-		this._view.setBigUint64(8, BigInt(value ?? 0), true);
+		this._view.setBigUint64(8, _to_address(value), true);
 	}
 
 	get window() {
-		return Number(this._view.getBigUint64(16, true));
+		return this._view.getBigUint64(16, true);
 	}
 	set window(value) {
-		this._view.setBigUint64(16, BigInt(value), true);
+		this._view.setBigUint64(16, _to_address(value), true);
 	}
 
 	get visual() {
-		return Number(this._view.getBigUint64(24, true));
+		return this._view.getBigUint64(24, true);
 	}
 	set visual(value) {
-		this._view.setBigUint64(24, BigInt(value), true);
+		this._view.setBigUint64(24, _to_address(value), true);
 	}
 
 	get transparent() {
@@ -2796,8 +2890,8 @@ export class RNotificationDesc extends RStruct {
 		return _address(this._view.getBigUint64(48, true));
 	}
 	set actions(value) {
-		if (typeof value === "number") {
-			this._view.setBigUint64(48, BigInt(value), true);
+		if (typeof value === "number" || typeof value === "bigint") {
+			this._view.setBigUint64(48, _to_address(value), true);
 			return;
 		}
 		this._point("actions", 48, _structs(value, RNotificationAction.SIZE));
@@ -2891,8 +2985,8 @@ export class RFileDialogDesc extends RStruct {
 		return _address(this._view.getBigUint64(32, true));
 	}
 	set filters(value) {
-		if (typeof value === "number") {
-			this._view.setBigUint64(32, BigInt(value), true);
+		if (typeof value === "number" || typeof value === "bigint") {
+			this._view.setBigUint64(32, _to_address(value), true);
 			return;
 		}
 		this._point("filters", 32, _structs(value, RFileFilter.SIZE));
@@ -3139,14 +3233,14 @@ export class RViewportDrawInfo extends RStruct {
 		return _address(this._view.getBigUint64(64, true));
 	}
 	set command_buffer(value) {
-		this._view.setBigUint64(64, BigInt(value ?? 0), true);
+		this._view.setBigUint64(64, _to_address(value), true);
 	}
 
 	get render_pass() {
 		return _address(this._view.getBigUint64(72, true));
 	}
 	set render_pass(value) {
-		this._view.setBigUint64(72, BigInt(value ?? 0), true);
+		this._view.setBigUint64(72, _to_address(value), true);
 	}
 
 	get color_format() {
@@ -3160,21 +3254,21 @@ export class RViewportDrawInfo extends RStruct {
 		return _address(this._view.getBigUint64(88, true));
 	}
 	set metal_encoder(value) {
-		this._view.setBigUint64(88, BigInt(value ?? 0), true);
+		this._view.setBigUint64(88, _to_address(value), true);
 	}
 
 	get metal_command_buffer() {
 		return _address(this._view.getBigUint64(96, true));
 	}
 	set metal_command_buffer(value) {
-		this._view.setBigUint64(96, BigInt(value ?? 0), true);
+		this._view.setBigUint64(96, _to_address(value), true);
 	}
 
 	get metal_device() {
 		return _address(this._view.getBigUint64(104, true));
 	}
 	set metal_device(value) {
-		this._view.setBigUint64(104, BigInt(value ?? 0), true);
+		this._view.setBigUint64(104, _to_address(value), true);
 	}
 }
 
@@ -3482,8 +3576,8 @@ export class RHostServiceRequest extends RStruct {
 		return _address(this._view.getBigUint64(40, true));
 	}
 	set filters(value) {
-		if (typeof value === "number") {
-			this._view.setBigUint64(40, BigInt(value), true);
+		if (typeof value === "number" || typeof value === "bigint") {
+			this._view.setBigUint64(40, _to_address(value), true);
 			return;
 		}
 		this._point("filters", 40, _structs(value, RFileFilter.SIZE));
@@ -3523,7 +3617,7 @@ export class RHostServiceRequest extends RStruct {
 		return _address(this._view.getBigUint64(72, true));
 	}
 	set data(value) {
-		this._view.setBigUint64(72, BigInt(value ?? 0), true);
+		this._view.setBigUint64(72, _to_address(value), true);
 	}
 
 	get size() {
@@ -3585,56 +3679,56 @@ export class RHostPlatformDesc extends RStruct {
 		return _address(this._view.getBigUint64(0, true));
 	}
 	set set_cursor(value) {
-		this._view.setBigUint64(0, BigInt(value ?? 0), true);
+		this._view.setBigUint64(0, _to_address(value), true);
 	}
 
 	get clipboard_set() {
 		return _address(this._view.getBigUint64(8, true));
 	}
 	set clipboard_set(value) {
-		this._view.setBigUint64(8, BigInt(value ?? 0), true);
+		this._view.setBigUint64(8, _to_address(value), true);
 	}
 
 	get clipboard_get() {
 		return _address(this._view.getBigUint64(16, true));
 	}
 	set clipboard_get(value) {
-		this._view.setBigUint64(16, BigInt(value ?? 0), true);
+		this._view.setBigUint64(16, _to_address(value), true);
 	}
 
 	get wake() {
 		return _address(this._view.getBigUint64(24, true));
 	}
 	set wake(value) {
-		this._view.setBigUint64(24, BigInt(value ?? 0), true);
+		this._view.setBigUint64(24, _to_address(value), true);
 	}
 
 	get user_data() {
 		return _address(this._view.getBigUint64(32, true));
 	}
 	set user_data(value) {
-		this._view.setBigUint64(32, BigInt(value ?? 0), true);
+		this._view.setBigUint64(32, _to_address(value), true);
 	}
 
 	get permission_status() {
 		return _address(this._view.getBigUint64(40, true));
 	}
 	set permission_status(value) {
-		this._view.setBigUint64(40, BigInt(value ?? 0), true);
+		this._view.setBigUint64(40, _to_address(value), true);
 	}
 
 	get permission_request() {
 		return _address(this._view.getBigUint64(48, true));
 	}
 	set permission_request(value) {
-		this._view.setBigUint64(48, BigInt(value ?? 0), true);
+		this._view.setBigUint64(48, _to_address(value), true);
 	}
 
 	get service_request() {
 		return _address(this._view.getBigUint64(56, true));
 	}
 	set service_request(value) {
-		this._view.setBigUint64(56, BigInt(value ?? 0), true);
+		this._view.setBigUint64(56, _to_address(value), true);
 	}
 
 	get has_camera() {
@@ -3648,21 +3742,21 @@ export class RHostPlatformDesc extends RStruct {
 		return _address(this._view.getBigUint64(72, true));
 	}
 	set open_url(value) {
-		this._view.setBigUint64(72, BigInt(value ?? 0), true);
+		this._view.setBigUint64(72, _to_address(value), true);
 	}
 
 	get haptic() {
 		return _address(this._view.getBigUint64(80, true));
 	}
 	set haptic(value) {
-		this._view.setBigUint64(80, BigInt(value ?? 0), true);
+		this._view.setBigUint64(80, _to_address(value), true);
 	}
 
 	get download() {
 		return _address(this._view.getBigUint64(88, true));
 	}
 	set download(value) {
-		this._view.setBigUint64(88, BigInt(value ?? 0), true);
+		this._view.setBigUint64(88, _to_address(value), true);
 	}
 }
 
@@ -3899,6 +3993,16 @@ function _adapt_RDeviceCallback(function_) {
 	};
 }
 
+function _adapt_RDeviceRestoredCallback(function_) {
+	if (typeof function_ !== "function") {
+		return function_;
+	}
+	return (request, result, files, count, user_data) => {
+		const files_ = RPickedFile.from(files);
+		return function_(request, result, files_, count, user_data);
+	};
+}
+
 function _adapt_RMeasureCallback(function_) {
 	if (typeof function_ !== "function") {
 		return function_;
@@ -4014,6 +4118,8 @@ export function Rwindow_get_frame_stats(window, stats) {
 export const Rwindow_create = _lib.Rwindow_create;
 export const Rwindow_destroy = _lib.Rwindow_destroy;
 export const Rwindow_is_valid = _lib.Rwindow_is_valid;
+export const Rwindow_get_count = _lib.Rwindow_get_count;
+export const Rwindow_get_at = _lib.Rwindow_get_at;
 export const Rwindow_set_content = _lib.Rwindow_set_content;
 export const Rwindow_get_content = _lib.Rwindow_get_content;
 export const Rwindow_set_title = _lib.Rwindow_set_title;
@@ -4130,6 +4236,21 @@ export const Rdrag_external_supported = _lib.Rdrag_external_supported;
 export const Rdrag_external_is_active = _lib.Rdrag_external_is_active;
 export const Rwindow_register_shortcut = _lib.Rwindow_register_shortcut;
 export const Rwindow_unregister_shortcut = _lib.Rwindow_unregister_shortcut;
+export const Rapp_set_id = _lib.Rapp_set_id;
+export const Rapp_get_id = _lib.Rapp_get_id;
+export const Rwindow_set_remember = _lib.Rwindow_set_remember;
+export const Rwindow_get_remember = _lib.Rwindow_get_remember;
+export const Rwindow_save_state = _lib.Rwindow_save_state;
+export const Rwindow_restore_state = _lib.Rwindow_restore_state;
+export const Rwidget_set_remember = _lib.Rwidget_set_remember;
+export const Rwidget_get_remember = _lib.Rwidget_get_remember;
+export const Rstate_set_string = _lib.Rstate_set_string;
+export const Rstate_get_string = _lib.Rstate_get_string;
+export const Rstate_clear = _lib.Rstate_clear;
+export const Rstate_save = _lib.Rstate_save;
+export const Rstate_set_path = _lib.Rstate_set_path;
+export const Rstate_get_path = _lib.Rstate_get_path;
+export const Rstate_set_save_delay = _lib.Rstate_set_save_delay;
 export function Rtouch_get_settings(settings) {
 	return _lib.Rtouch_get_settings(_p(settings));
 }
@@ -4383,6 +4504,8 @@ export const Rlabel_set_wrap = _lib.Rlabel_set_wrap;
 export const Rlabel_set_color = _lib.Rlabel_set_color;
 export const Rlabel_set_markdown = _lib.Rlabel_set_markdown;
 export const Rlabel_get_markdown = _lib.Rlabel_get_markdown;
+export const Rlabel_set_mermaid = _lib.Rlabel_set_mermaid;
+export const Rlabel_get_mermaid = _lib.Rlabel_get_mermaid;
 export const Rlabel_set_link_callback = _lib.Rlabel_set_link_callback;
 export const Rlabel_get_plain_text = _lib.Rlabel_get_plain_text;
 export const Rlabel_set_selectable = _lib.Rlabel_set_selectable;
@@ -4642,6 +4765,37 @@ export const Rtable_set_column_kind = _lib.Rtable_set_column_kind;
 export const Rtable_get_column_kind = _lib.Rtable_get_column_kind;
 export const Rtable_is_cell_checked = _lib.Rtable_is_cell_checked;
 export const Rtable_set_cell_checked = _lib.Rtable_set_cell_checked;
+export const Rtree_table_add_node = _lib.Rtree_table_add_node;
+export const Rtree_table_insert_node = _lib.Rtree_table_insert_node;
+export const Rtree_table_remove_node = _lib.Rtree_table_remove_node;
+export const Rtree_table_move_node = _lib.Rtree_table_move_node;
+export const Rtree_table_is_node_valid = _lib.Rtree_table_is_node_valid;
+export const Rtree_table_get_node_count = _lib.Rtree_table_get_node_count;
+export const Rtree_table_get_parent = _lib.Rtree_table_get_parent;
+export const Rtree_table_get_child_count = _lib.Rtree_table_get_child_count;
+export const Rtree_table_get_child = _lib.Rtree_table_get_child;
+export const Rtree_table_get_depth = _lib.Rtree_table_get_depth;
+export const Rtree_table_set_node_cell = _lib.Rtree_table_set_node_cell;
+export const Rtree_table_get_node_cell = _lib.Rtree_table_get_node_cell;
+export const Rtree_table_set_node_icon = _lib.Rtree_table_set_node_icon;
+export const Rtree_table_get_node_icon = _lib.Rtree_table_get_node_icon;
+export const Rtree_table_set_node_has_children = _lib.Rtree_table_set_node_has_children;
+export const Rtree_table_set_expanded = _lib.Rtree_table_set_expanded;
+export const Rtree_table_is_expanded = _lib.Rtree_table_is_expanded;
+export const Rtree_table_expand_all = _lib.Rtree_table_expand_all;
+export const Rtree_table_collapse_all = _lib.Rtree_table_collapse_all;
+export const Rtree_table_get_row_node = _lib.Rtree_table_get_row_node;
+export const Rtree_table_get_node_row = _lib.Rtree_table_get_node_row;
+export const Rtree_table_reveal_node = _lib.Rtree_table_reveal_node;
+export const Rtree_table_select_node = _lib.Rtree_table_select_node;
+export const Rtree_table_get_selected_node = _lib.Rtree_table_get_selected_node;
+export const Rtree_table_set_expanded_callback = _lib.Rtree_table_set_expanded_callback;
+export const Rtree_table_set_virtual = _lib.Rtree_table_set_virtual;
+export const Rtree_table_set_icon_callback = _lib.Rtree_table_set_icon_callback;
+export const Rtree_table_refresh = _lib.Rtree_table_refresh;
+export const Rtree_table_set_guide_lines = _lib.Rtree_table_set_guide_lines;
+export const Rtree_table_get_guide_lines = _lib.Rtree_table_get_guide_lines;
+export const Rtree_table_set_type_search = _lib.Rtree_table_set_type_search;
 export const Rdate_picker_set_date = _lib.Rdate_picker_set_date;
 export const Rdate_picker_get_date = _lib.Rdate_picker_get_date;
 export const Rdate_picker_set_range = _lib.Rdate_picker_set_range;
@@ -4655,6 +4809,20 @@ export const Rdate_picker_set_time_zone = _lib.Rdate_picker_set_time_zone;
 export const Rdate_picker_get_time_zone = _lib.Rdate_picker_get_time_zone;
 export const Rdate_picker_set_instant = _lib.Rdate_picker_set_instant;
 export const Rdate_picker_get_instant = _lib.Rdate_picker_get_instant;
+export const Rdate_picker_set_selection_mode = _lib.Rdate_picker_set_selection_mode;
+export const Rdate_picker_get_selection_mode = _lib.Rdate_picker_get_selection_mode;
+export const Rdate_picker_set_selection = _lib.Rdate_picker_set_selection;
+export const Rdate_picker_get_selection = _lib.Rdate_picker_get_selection;
+export const Rdate_picker_clear_selection = _lib.Rdate_picker_clear_selection;
+export const Rdate_picker_get_selection_instants = _lib.Rdate_picker_get_selection_instants;
+export const Rdate_picker_set_selection_callback = _lib.Rdate_picker_set_selection_callback;
+export const Rdate_picker_set_month_count = _lib.Rdate_picker_set_month_count;
+export const Rdate_picker_get_month_count = _lib.Rdate_picker_get_month_count;
+export const Rdate_picker_set_selection_limits = _lib.Rdate_picker_set_selection_limits;
+export const Rdate_picker_set_placeholder = _lib.Rdate_picker_set_placeholder;
+export const Rdate_picker_add_preset = _lib.Rdate_picker_add_preset;
+export const Rdate_picker_clear_presets = _lib.Rdate_picker_clear_presets;
+export const Rdate_picker_get_preset_count = _lib.Rdate_picker_get_preset_count;
 export const Rtime_picker_set_time = _lib.Rtime_picker_set_time;
 export const Rtime_picker_get_time = _lib.Rtime_picker_get_time;
 export const Rtime_picker_set_seconds_visible = _lib.Rtime_picker_set_seconds_visible;
@@ -4895,6 +5063,52 @@ export const Rsystem_web_view_run_javascript = _lib.Rsystem_web_view_run_javascr
 export const Rsystem_web_view_set_message_callback = _lib.Rsystem_web_view_set_message_callback;
 export const Rsystem_web_view_set_event_callback = _lib.Rsystem_web_view_set_event_callback;
 export const Rsystem_web_view_get_native_handle = _lib.Rsystem_web_view_get_native_handle;
+export const Rmedia_is_supported = _lib.Rmedia_is_supported;
+export const Rmedia_get_backend_name = _lib.Rmedia_get_backend_name;
+export const Rmedia_player_create = _lib.Rmedia_player_create;
+export const Rmedia_player_destroy = _lib.Rmedia_player_destroy;
+export const Rmedia_player_is_valid = _lib.Rmedia_player_is_valid;
+export const Rmedia_player_load_file = _lib.Rmedia_player_load_file;
+export const Rmedia_player_load_url = _lib.Rmedia_player_load_url;
+export const Rmedia_player_close = _lib.Rmedia_player_close;
+export const Rmedia_player_get_source = _lib.Rmedia_player_get_source;
+export const Rmedia_player_play = _lib.Rmedia_player_play;
+export const Rmedia_player_pause = _lib.Rmedia_player_pause;
+export const Rmedia_player_stop = _lib.Rmedia_player_stop;
+export const Rmedia_player_seek = _lib.Rmedia_player_seek;
+export const Rmedia_player_get_state = _lib.Rmedia_player_get_state;
+export const Rmedia_player_get_position = _lib.Rmedia_player_get_position;
+export const Rmedia_player_get_duration = _lib.Rmedia_player_get_duration;
+export const Rmedia_player_get_video_size = _lib.Rmedia_player_get_video_size;
+export const Rmedia_player_has_audio = _lib.Rmedia_player_has_audio;
+export const Rmedia_player_get_error = _lib.Rmedia_player_get_error;
+export const Rmedia_player_set_volume = _lib.Rmedia_player_set_volume;
+export const Rmedia_player_get_volume = _lib.Rmedia_player_get_volume;
+export const Rmedia_player_set_muted = _lib.Rmedia_player_set_muted;
+export const Rmedia_player_is_muted = _lib.Rmedia_player_is_muted;
+export const Rmedia_player_set_loop = _lib.Rmedia_player_set_loop;
+export const Rmedia_player_get_loop = _lib.Rmedia_player_get_loop;
+export const Rmedia_player_set_rate = _lib.Rmedia_player_set_rate;
+export const Rmedia_player_get_rate = _lib.Rmedia_player_get_rate;
+export const Rmedia_player_get_texture = _lib.Rmedia_player_get_texture;
+export const Rmedia_player_get_frame_count = _lib.Rmedia_player_get_frame_count;
+export const Rmedia_player_set_event_callback = _lib.Rmedia_player_set_event_callback;
+export const Rsound_play = _lib.Rsound_play;
+export const Rsound_stop_all = _lib.Rsound_stop_all;
+export const Rvideo_view_create = _lib.Rvideo_view_create;
+export const Rvideo_view_get_player = _lib.Rvideo_view_get_player;
+export const Rvideo_view_load_file = _lib.Rvideo_view_load_file;
+export const Rvideo_view_load_url = _lib.Rvideo_view_load_url;
+export const Rvideo_view_set_autoplay = _lib.Rvideo_view_set_autoplay;
+export const Rvideo_view_get_autoplay = _lib.Rvideo_view_get_autoplay;
+export const Rvideo_view_set_stretch = _lib.Rvideo_view_set_stretch;
+export const Rvideo_view_get_stretch = _lib.Rvideo_view_get_stretch;
+export const Rvideo_view_set_controls = _lib.Rvideo_view_set_controls;
+export const Rvideo_view_get_controls = _lib.Rvideo_view_get_controls;
+export const Rvideo_view_are_controls_visible = _lib.Rvideo_view_are_controls_visible;
+export const Rvideo_view_set_fullscreen_callback = _lib.Rvideo_view_set_fullscreen_callback;
+export const Rvideo_view_set_fullscreen = _lib.Rvideo_view_set_fullscreen;
+export const Rvideo_view_is_fullscreen = _lib.Rvideo_view_is_fullscreen;
 export const Rpdf_document_create = _lib.Rpdf_document_create;
 export const Rpdf_document_delete = _lib.Rpdf_document_delete;
 export const Rpdf_document_set_title = _lib.Rpdf_document_set_title;
@@ -5023,6 +5237,52 @@ export const Rtheme_set_token_color = _lib.Rtheme_set_token_color;
 export const Rtheme_get_token_color = _lib.Rtheme_get_token_color;
 export const Rtheme_clear_token_colors = _lib.Rtheme_clear_token_colors;
 export const Rtext_editor_set_changed_callback = _lib.Rtext_editor_set_changed_callback;
+export const Rrich_text_editor_create = _lib.Rrich_text_editor_create;
+export const Rrich_text_editor_set_markdown = _lib.Rrich_text_editor_set_markdown;
+export const Rrich_text_editor_get_markdown = _lib.Rrich_text_editor_get_markdown;
+export const Rrich_text_editor_set_html = _lib.Rrich_text_editor_set_html;
+export const Rrich_text_editor_get_html = _lib.Rrich_text_editor_get_html;
+export const Rrich_text_editor_set_text = _lib.Rrich_text_editor_set_text;
+export const Rrich_text_editor_get_text = _lib.Rrich_text_editor_get_text;
+export const Rrich_text_editor_insert_text = _lib.Rrich_text_editor_insert_text;
+export const Rrich_text_editor_insert_html = _lib.Rrich_text_editor_insert_html;
+export const Rrich_text_editor_insert_markdown = _lib.Rrich_text_editor_insert_markdown;
+export const Rrich_text_editor_get_paragraph_count = _lib.Rrich_text_editor_get_paragraph_count;
+export const Rrich_text_editor_get_paragraph_text = _lib.Rrich_text_editor_get_paragraph_text;
+export const Rrich_text_editor_get_paragraph_block = _lib.Rrich_text_editor_get_paragraph_block;
+export const Rrich_text_editor_get_paragraph_indent = _lib.Rrich_text_editor_get_paragraph_indent;
+export const Rrich_text_editor_get_style_at = _lib.Rrich_text_editor_get_style_at;
+export const Rrich_text_editor_set_selection = _lib.Rrich_text_editor_set_selection;
+export const Rrich_text_editor_get_selection = _lib.Rrich_text_editor_get_selection;
+export const Rrich_text_editor_select_all = _lib.Rrich_text_editor_select_all;
+export const Rrich_text_editor_get_selected_text = _lib.Rrich_text_editor_get_selected_text;
+export const Rrich_text_editor_set_style = _lib.Rrich_text_editor_set_style;
+export const Rrich_text_editor_toggle_style = _lib.Rrich_text_editor_toggle_style;
+export const Rrich_text_editor_get_style = _lib.Rrich_text_editor_get_style;
+export const Rrich_text_editor_set_block = _lib.Rrich_text_editor_set_block;
+export const Rrich_text_editor_get_block = _lib.Rrich_text_editor_get_block;
+export const Rrich_text_editor_indent = _lib.Rrich_text_editor_indent;
+export const Rrich_text_editor_set_link = _lib.Rrich_text_editor_set_link;
+export const Rrich_text_editor_get_link = _lib.Rrich_text_editor_get_link;
+export const Rrich_text_editor_edit_link = _lib.Rrich_text_editor_edit_link;
+export const Rrich_text_editor_undo = _lib.Rrich_text_editor_undo;
+export const Rrich_text_editor_redo = _lib.Rrich_text_editor_redo;
+export const Rrich_text_editor_can_undo = _lib.Rrich_text_editor_can_undo;
+export const Rrich_text_editor_can_redo = _lib.Rrich_text_editor_can_redo;
+export const Rrich_text_editor_clear_history = _lib.Rrich_text_editor_clear_history;
+export const Rrich_text_editor_set_read_only = _lib.Rrich_text_editor_set_read_only;
+export const Rrich_text_editor_is_read_only = _lib.Rrich_text_editor_is_read_only;
+export const Rrich_text_editor_set_placeholder = _lib.Rrich_text_editor_set_placeholder;
+export const Rrich_text_editor_set_toolbar = _lib.Rrich_text_editor_set_toolbar;
+export const Rrich_text_editor_get_toolbar = _lib.Rrich_text_editor_get_toolbar;
+export const Rrich_text_editor_set_markdown_shortcuts = _lib.Rrich_text_editor_set_markdown_shortcuts;
+export const Rrich_text_editor_set_spell_check = _lib.Rrich_text_editor_set_spell_check;
+export const Rrich_text_editor_set_spell_language = _lib.Rrich_text_editor_set_spell_language;
+export const Rrich_text_editor_set_font = _lib.Rrich_text_editor_set_font;
+export const Rrich_text_editor_scroll_to_caret = _lib.Rrich_text_editor_scroll_to_caret;
+export const Rrich_text_editor_set_changed_callback = _lib.Rrich_text_editor_set_changed_callback;
+export const Rrich_text_editor_set_selection_callback = _lib.Rrich_text_editor_set_selection_callback;
+export const Rrich_text_editor_set_link_callback = _lib.Rrich_text_editor_set_link_callback;
 export const Rheader_bar_create = _lib.Rheader_bar_create;
 export const Rheader_bar_set_title = _lib.Rheader_bar_set_title;
 export const Rheader_bar_set_buttons = _lib.Rheader_bar_set_buttons;
@@ -5316,6 +5576,29 @@ export const Rdiff_view_add_annotation = _lib.Rdiff_view_add_annotation;
 export const Rdiff_view_clear_annotations = _lib.Rdiff_view_clear_annotations;
 export const Rdiff_view_get_selected_text = _lib.Rdiff_view_get_selected_text;
 export const Rdiff_view_set_line_clicked_callback = _lib.Rdiff_view_set_line_clicked_callback;
+export const Rmermaid_view_create = _lib.Rmermaid_view_create;
+export const Rmermaid_view_set_source = _lib.Rmermaid_view_set_source;
+export const Rmermaid_view_get_source = _lib.Rmermaid_view_get_source;
+export const Rmermaid_view_load_file = _lib.Rmermaid_view_load_file;
+export const Rmermaid_view_get_kind = _lib.Rmermaid_view_get_kind;
+export const Rmermaid_view_get_error_line = _lib.Rmermaid_view_get_error_line;
+export const Rmermaid_view_get_error = _lib.Rmermaid_view_get_error;
+export const Rmermaid_view_get_summary = _lib.Rmermaid_view_get_summary;
+export const Rmermaid_view_get_node_count = _lib.Rmermaid_view_get_node_count;
+export const Rmermaid_view_get_node = _lib.Rmermaid_view_get_node;
+export const Rmermaid_view_get_edge_count = _lib.Rmermaid_view_get_edge_count;
+export const Rmermaid_view_get_edge = _lib.Rmermaid_view_get_edge;
+export const Rmermaid_view_get_diagram_size = _lib.Rmermaid_view_get_diagram_size;
+export const Rmermaid_view_set_fit = _lib.Rmermaid_view_set_fit;
+export const Rmermaid_view_get_fit = _lib.Rmermaid_view_get_fit;
+export const Rmermaid_view_set_zoom = _lib.Rmermaid_view_set_zoom;
+export const Rmermaid_view_get_zoom = _lib.Rmermaid_view_get_zoom;
+export const Rmermaid_view_get_scale = _lib.Rmermaid_view_get_scale;
+export const Rmermaid_view_save_png = _lib.Rmermaid_view_save_png;
+export const Rmermaid_view_save_svg = _lib.Rmermaid_view_save_svg;
+export const Rmermaid_view_to_svg = _lib.Rmermaid_view_to_svg;
+export const Rmermaid_check = _lib.Rmermaid_check;
+export const Rmermaid_check_message = _lib.Rmermaid_check_message;
 export const Rdialog_open = _lib.Rdialog_open;
 export const Rdialog_close = _lib.Rdialog_close;
 export const Rdialog_run = _lib.Rdialog_run;
@@ -5400,6 +5683,9 @@ export const Rhaptic_is_supported = _lib.Rhaptic_is_supported;
 export const Rhaptic_play = _lib.Rhaptic_play;
 export function Rshare_show(desc, callback, user_data = null) {
 	return _lib.Rshare_show(_p(desc), _adapt_RDeviceCallback(callback), user_data);
+}
+export function Rdevice_set_restored_callback(callback, user_data = null) {
+	return _lib.Rdevice_set_restored_callback(_adapt_RDeviceRestoredCallback(callback), user_data);
 }
 export const Rviewport_set_texture = _lib.Rviewport_set_texture;
 export const Rviewport_set_stretch = _lib.Rviewport_set_stretch;
@@ -5621,8 +5907,12 @@ export const Rhost_permission_answer = _lib.Rhost_permission_answer;
 export function Rhost_service_complete(request, result, files) {
 	return _lib.Rhost_service_complete(request, result, _structs(files, RPickedFile.SIZE), files?.length ?? 0);
 }
+export function Rhost_service_restored(service, result, files) {
+	return _lib.Rhost_service_restored(service, result, _structs(files, RPickedFile.SIZE), files?.length ?? 0);
+}
 export const Rtest_set_deterministic = _lib.Rtest_set_deterministic;
 export const Rtest_is_deterministic = _lib.Rtest_is_deterministic;
+export const Rtest_set_fake_media = _lib.Rtest_set_fake_media;
 export const Rtest_get_platform_tag = _lib.Rtest_get_platform_tag;
 export const Rtest_find = _lib.Rtest_find;
 export const Rtest_click = _lib.Rtest_click;

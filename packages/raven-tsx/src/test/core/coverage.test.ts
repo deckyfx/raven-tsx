@@ -38,6 +38,9 @@ const NOT_WIRED: Readonly<Record<string, string>> = {
 	Rscript_set_diagnostic_callback: "not of a widget: RavenScript, for the whole application",
 	Rnotification_set_callback: "not of a widget: the notifications of Rnotification_show_desc and their buttons, for the whole application",
 	Rtile_view_set_drag_out_callback: "a drag out of the window gives its data with Rdrag_begin_external during the call: through a ref",
+	Rdevice_set_restored_callback: "not of a widget: answers after Android or iOS started the application again, where neither Bun nor Node.js runs",
+	Rmedia_player_set_event_callback: "not of a widget: a player of Rmedia_player_create, or that of a VideoView (Rvideo_view_get_player), through a ref; OnChanged of a VideoView says that it changed",
+	Rtree_table_set_icon_callback: "the nodes of a virtual TreeTable are given through a ref (Rtree_table_set_virtual), and their icons with them",
 };
 
 /** Action attributes of the schema that give nothing, and why: the others have a type in EVENT_VALUE_TYPES. */
@@ -50,6 +53,7 @@ const ACTIONS_WITHOUT_VALUE: Readonly<Record<string, string>> = {
 	"Chart.OnClicked": "a slice or a cell: OnSliceClicked and OnCellClicked say which",
 	"DiffView.OnClicked": "a line: OnLineClicked says which, and on which side",
 	"SystemWebView.OnChanged": "another address: OnPageEvent says what happened, and Rsystem_web_view_get_url where it is",
+	"VideoView.OnChanged": "it starts or stops playing, ends or fails: Rmedia_player_get_state of Rvideo_view_get_player says which",
 };
 
 /** Tags whose attributes the user does not change. */
@@ -60,6 +64,8 @@ const NO_USER_VALUE: readonly string[] = [
 	"DiffView",
 	// (what the user selects in these has no attribute: it is read with Rtree_view_get_selected_item, Rtile_view_get_current)
 	"TreeView", "TileView",
+	// (it takes no input: its Zoom is the application's)
+	"MermaidView",
 ];
 
 /** For the tags the user changes: their attributes that are settings of the application, not what the widget holds. */
@@ -86,9 +92,14 @@ const SETTINGS: Readonly<Record<string, string>> = {
 	// (MultiSelect, SelectionMode: whether Ctrl and Shift select several rows; Selected is still the
 	// one row, and the others are read with Rtable_get_selection)
 	Table: "Columns SortDescending ShowHeader GridLines Striped MultiSelect SelectionMode FrozenColumns OnActivated",
-	DatePicker: "Min Max FirstDayOfWeek Format TimeZone OnChanged",
+	DatePicker: "Min Max FirstDayOfWeek Format TimeZone SelectionMode Months MinDays MaxDays Placeholder Presets OnChanged",
 	// (Date: the day of the time, for its time zone, which the user does not change)
 	TimePicker: "ShowSeconds MinuteStep Clock TimeZone ShowTimeZone Date OnChanged",
+	// (as a Table; GuideLines and TypeSearch its own)
+	TreeTable: "Columns SortDescending ShowHeader GridLines Striped MultiSelect SelectionMode FrozenColumns GuideLines TypeSearch OnActivated",
+	RichTextEditor: "Placeholder ReadOnly Toolbar MarkdownShortcuts SpellCheck SpellLanguage TextSize Font OnChanged",
+	// (Volume and Muted, which the controls change, are held; the playing itself has no attribute)
+	VideoView: "Source Url AutoPlay Loop Rate Controls Stretch OnChanged",
 	Rating: "Max AllowHalf ReadOnly StarSize OnChanged",
 	Pagination: "PageCount Siblings OnChanged",
 	// (Fit: the wheel sets the zoom and the fit becomes None, with no event; setting Fit again is the application asking for it)

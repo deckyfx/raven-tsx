@@ -163,6 +163,24 @@ const CONTROLLED: Readonly<Record<string, readonly ControlledValue[]>> = {
 		{ attribute: "Selected", read: (widget) => numberText(r.Rtable_get_selected(widget)), keptWhen: (widget) => r.Rtable_get_selection_mode(widget) === r.R_TABLE_SELECTION_MULTIPLE },
 		{ attribute: "SortColumn", read: (widget) => numberText(r.Rtable_get_sort_column(widget)) },
 	],
+	// (the Table of widgets/table.c: Selected is a row shown, as in a Table)
+	TreeTable: [
+		{ attribute: "Selected", read: (widget) => numberText(r.Rtable_get_selected(widget)), keptWhen: (widget) => r.Rtable_get_selection_mode(widget) === r.R_TABLE_SELECTION_MULTIPLE },
+		{ attribute: "SortColumn", read: (widget) => numberText(r.Rtable_get_sort_column(widget)) },
+	],
+	// (each of these replaces the document and its history: one the user changed is not set again,
+	// as what is read back is the document written again, not always the text it was given)
+	RichTextEditor: [
+		{ attribute: "Text", read: (widget) => r.Rrich_text_editor_get_markdown(widget) ?? "", same: sameText, unreported: true },
+		{ attribute: "Markdown", read: (widget) => r.Rrich_text_editor_get_markdown(widget) ?? "", same: sameText, unreported: true },
+		{ attribute: "Html", read: (widget) => r.Rrich_text_editor_get_html(widget) ?? "", same: sameText, unreported: true },
+		{ attribute: "PlainText", read: (widget) => r.Rrich_text_editor_get_text(widget) ?? "", same: sameText, unreported: true },
+	],
+	// (the sound of the controls, of the player of the view, which no event says)
+	VideoView: [
+		{ attribute: "Volume", read: (widget) => numberText(r.Rmedia_player_get_volume(r.Rvideo_view_get_player(widget))), unreported: true },
+		{ attribute: "Muted", read: (widget) => flagText(r.Rmedia_player_is_muted(r.Rvideo_view_get_player(widget))), unreported: true },
+	],
 	Rating: [{ attribute: "Value", read: (widget) => numberText(r.Rrating_get_value(widget)) }],
 	Pagination: [{ attribute: "Page", read: (widget) => numberText(r.Rpagination_get_page(widget)) }],
 	// (-1 without pages: nothing to compare, so a Page asked for is set, and C says if it is out of range)
@@ -183,13 +201,26 @@ const CONTROLLED: Readonly<Record<string, readonly ControlledValue[]>> = {
 		// even when the numbers are the same)
 		{ attribute: "Zoom", read: (widget) => (r.Rpdf_view_get_fit(widget) === r.R_PDF_FIT_NONE ? numberText(r.Rpdf_view_get_zoom(widget)) : ""), unreported: true },
 	],
-	DatePicker: [{
-		attribute: "Date",
-		read: (widget) => {
-			const [year, month, day] = r.Rdate_picker_get_date(widget);
-			return `${year}-${twoDigits(month)}-${twoDigits(day)}`;
+	DatePicker: [
+		{
+			attribute: "Date",
+			read: (widget) => {
+				const [year, month, day] = r.Rdate_picker_get_date(widget);
+				return `${year}-${twoDigits(month)}-${twoDigits(day)}`;
+			},
 		},
-	}],
+		{
+			// (a range, "first/last", or none; a range the user chose says OnChanged, then OnSelection,
+			// whose handler reads the user's range: put back after it)
+			attribute: "Selection",
+			read: (widget) => {
+				const [chosen, startYear, startMonth, startDay, endYear, endMonth, endDay] = r.Rdate_picker_get_selection(widget);
+				return chosen ? `${startYear}-${twoDigits(startMonth)}-${twoDigits(startDay)}/${endYear}-${twoDigits(endMonth)}-${twoDigits(endDay)}` : "";
+			},
+			same: sameText,
+			deferred: true,
+		},
+	],
 	TimePicker: [{
 		attribute: "Time",
 		read: (widget) => r.Rtime_picker_get_time(widget).map(twoDigits).join(":"),
