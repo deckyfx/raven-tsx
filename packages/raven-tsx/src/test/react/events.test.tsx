@@ -7,7 +7,7 @@ import { createContext, createRef, useContext, useLayoutEffect, useRef, useState
 import * as r from "../../core/raven";
 import { eventStats, nextFrame } from "../../core/events";
 import {
-	BlockEditor, Button, Carousel, Chart, ColorPicker, ComboBox, createPortal, createWindow, Custom, DiffView, DockArea, FileBrowser, HBox, Image, inEventScope, Island, Label, ListView, MapView, Menu, MenuBar, MenuItem, NodeGraph, PdfView, raven, RavenRoot, registerWebView, Separator, SystemWebView, Table, tag, TabView, TextEditor, TextInput, TileView, Timeline, TreeView, useAction, useFrame, usePermission, VBox, Viewport, webCallback, webFunctions, WebView, Window, WrapBox,
+	BlockEditor, Button, Carousel, Chart, ColorPicker, ComboBox, createPortal, createWindow, Custom, DatePicker, DiffView, DockArea, FileBrowser, HBox, Image, inEventScope, Island, Label, ListView, MapView, Menu, MenuBar, MenuItem, NodeGraph, PdfView, raven, RavenRoot, registerWebView, Separator, SystemWebView, Table, tag, TabView, TextEditor, TextInput, TileView, Timeline, TreeTable, TreeView, RichTextEditor, VideoView, useAction, useFrame, usePermission, VBox, Viewport, webCallback, webFunctions, WebView, Window, WrapBox,
 	type WidgetInstance, type WindowInstance,
 } from "../../react/index";
 
@@ -1760,4 +1760,120 @@ test("usePermission gives the status as state, and the answer of a request", asy
 	await settle();
 	expect(await answer).toBe("unsupported");
 	expect(r.Rlabel_get_text(find("status"))).toBe("unsupported");
+});
+
+test("a TreeTable gives rows as a Table does, the nodes opened, and keeps the row the user chose", async () => {
+	const changed: number[] = [];
+	const activated: number[] = [];
+	const opened: [number, boolean][] = [];
+	const table = createRef<WidgetInstance>();
+	function Tree({ selected }: { selected: number }): ReactNode {
+		return (
+			<VBox>
+				<TreeTable
+					ref={table}
+					Name="t"
+					Height={200}
+					Selected={selected}
+					// (rows in Markup need their columns there, before them: they are read before any attribute, Columns too)
+					Markup={`<Column Header="Name"/><Column Header="Size"/><Row Cells="src|"><Row Cells="main.c|4"/><Row Cells="util.c|2"/></Row><Row Cells="README|1"/>`}
+					OnChanged={(row) => changed.push(row)}
+					OnActivated={(row) => activated.push(row)}
+					OnExpanded={(node, expanded) => opened.push([node, expanded])}
+				/>
+			</VBox>
+		);
+	}
+	await mount(<Tree selected={0} />);
+	const widget = find("t");
+	const src = r.Rtree_table_get_row_node(widget, 0);
+	expect(r.Rtree_table_get_node_cell(widget, src, 0)).toBe("src");
+	expect(r.Rtable_get_row_count(widget)).toBe(2);
+	r.Rtree_table_set_expanded(widget, src, 1);
+	expect(opened).toEqual([[src, true]]);
+	expect(r.Rtable_get_row_count(widget)).toBe(4);
+	table.current?.focus();
+	press(r.R_KEY_DOWN);
+	expect(changed.at(-1)).toBe(1);
+	expect(r.Rtree_table_get_node_cell(widget, r.Rtree_table_get_row_node(widget, 1), 0)).toBe("main.c");
+	// (Selected={0} did not follow: the row is put back after the event, as in a Table, and Enter
+	// activates that one)
+	expect(r.Rtable_get_selected(widget)).toBe(0);
+	press(r.R_KEY_ENTER);
+	expect(activated.at(-1)).toBe(0);
+	root?.render(<Tree selected={3} />);
+	await settle();
+	expect(r.Rtable_get_selected(widget)).toBe(3);
+});
+
+test("a DatePicker of a range gives the range the user chose, and its Selection can be controlled", async () => {
+	const ranges: [string, string][] = [];
+	await mount(
+		<VBox>
+			<DatePicker Name="d" SelectionMode="Range" Date="2026-11-03" Selection="2026-11-03/2026-11-05" OnSelection={(start, end) => ranges.push([start, end])} />
+		</VBox>,
+	);
+	const widget = find("d");
+	expect(r.Rdate_picker_get_selection(widget)).toEqual([1, 2026, 11, 3, 2026, 11, 5]);
+	const [x, y, width, height] = r.Rwidget_get_rect(widget);
+	clickAt(x + width / 2, y + height / 2);
+	press(r.R_KEY_ENTER);
+	press(r.R_KEY_DOWN);
+	press(r.R_KEY_ENTER);
+	await settle();
+	expect(ranges).toEqual([["2026-11-03", "2026-11-10"]]);
+	// (Selection still says the first range: the user's is put back, as Date is)
+	expect(r.Rdate_picker_get_selection(widget)).toEqual([1, 2026, 11, 3, 2026, 11, 5]);
+});
+
+test("a RichTextEditor gives its document as Markdown, and a Text it was given does not undo the user's typing", async () => {
+	const seen: string[] = [];
+	const editor = createRef<WidgetInstance>();
+	function Editor({ text }: { text: string }): ReactNode {
+		return (
+			<VBox>
+				<RichTextEditor ref={editor} Name="e" Height={200} Text={text} OnChanged={(markdown) => seen.push(markdown)} />
+				<Label Name="other">{String(seen.length)}</Label>
+			</VBox>
+		);
+	}
+	await mount(<Editor text="# Title" />);
+	const widget = find("e");
+	// (the document written again, ending with a new line)
+	expect(r.Rrich_text_editor_get_markdown(widget)).toBe("# Title\n");
+	editor.current?.focus();
+	press(r.R_KEY_END, r.R_MOD_CTRL);
+	r.Rwindow_inject_text(window, "!");
+	await settle();
+	expect(seen.at(-1)).toBe("# Title!\n");
+	// (drawn again with the same Text: the document stays the user's)
+	root?.render(<Editor text="# Title" />);
+	await settle();
+	expect(r.Rrich_text_editor_get_markdown(widget)).toBe("# Title!\n");
+	root?.render(<Editor text="Another" />);
+	await settle();
+	expect(r.Rrich_text_editor_get_markdown(widget)).toBe("Another\n");
+});
+
+test("a VideoView holds the sound the user set with its controls, and a new Volume still moves it", async () => {
+	function Video({ volume }: { volume: number }): ReactNode {
+		return (
+			<VBox>
+				<VideoView Name="v" Height={120} Controls Volume={volume} Muted={false} OnFullscreen={() => {}} />
+			</VBox>
+		);
+	}
+	await mount(<Video volume={0.5} />);
+	const player = r.Rvideo_view_get_player(find("v"));
+	expect(r.Rmedia_player_get_volume(player)).toBeCloseTo(0.5);
+	// (as the controls would)
+	r.Rmedia_player_set_volume(player, 0.2);
+	r.Rmedia_player_set_muted(player, 1);
+	root?.render(<Video volume={0.5} />);
+	await settle();
+	expect(r.Rmedia_player_get_volume(player)).toBeCloseTo(0.2);
+	expect(r.Rmedia_player_is_muted(player)).toBe(1);
+	root?.render(<Video volume={0.8} />);
+	await settle();
+	expect(r.Rmedia_player_get_volume(player)).toBeCloseTo(0.8);
 });

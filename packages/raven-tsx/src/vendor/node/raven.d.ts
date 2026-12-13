@@ -265,6 +265,22 @@ export const R_WINDOW_SYSTEM_EMSCRIPTEN: RWindowSystem.R_WINDOW_SYSTEM_EMSCRIPTE
 export const R_WINDOW_SYSTEM_ANDROID: RWindowSystem.R_WINDOW_SYSTEM_ANDROID;
 export const R_WINDOW_SYSTEM_UIKIT: RWindowSystem.R_WINDOW_SYSTEM_UIKIT;
 
+/**
+ * Whether the state of a widget is remembered with the window it is in
+ * (Rwidget_set_remember, Remember="..." in XML). See Rwindow_set_remember.
+ */
+export enum RRemember {
+	/** Named Splitters, TabViews, Switchers, Tables, TreeViews, Expanders and DockAreas are remembered; ScrollBoxes are not. */
+	R_REMEMBER_DEFAULT = 0x0D10,
+	/** Remembered when it has a name, a ScrollBox (its scroll offset) too. */
+	R_REMEMBER_ALWAYS = 0x0D11,
+	/** Neither the widget nor what it contains is remembered. */
+	R_REMEMBER_NEVER = 0x0D12,
+}
+export const R_REMEMBER_DEFAULT: RRemember.R_REMEMBER_DEFAULT;
+export const R_REMEMBER_ALWAYS: RRemember.R_REMEMBER_ALWAYS;
+export const R_REMEMBER_NEVER: RRemember.R_REMEMBER_NEVER;
+
 /** What a text input holds: on mobile it picks the on-screen keyboard (letters, @, digits...). */
 export enum RTextInputType {
 	R_TEXT_INPUT_TYPE_TEXT = 0x0B60,
@@ -1175,10 +1191,18 @@ export enum RWidgetType {
 	R_WIDGET_MAP_VIEW = 0x0235,
 	/** Pages shown one at a time and swiped (a page view), with dots and arrows. */
 	R_WIDGET_CAROUSEL = 0x0236,
-	/** A web page shown by the engine of the system (WKWebView) in a view kept over the widget. */
+	/** A web page shown by the engine of the system (WKWebView, WebView2) in a view kept over the widget. */
 	R_WIDGET_SYSTEM_WEB_VIEW = 0x0237,
 	/** The differences between two texts or a patch: unified or side by side, folded, virtualized (raven_tools.h). */
 	R_WIDGET_DIFF_VIEW = 0x0238,
+	/** A diagram written in Mermaid: flowchart, sequence, state, pie (raven_tools.h). */
+	R_WIDGET_MERMAID_VIEW = 0x0239,
+	/** A Table whose rows nest (files and folders): a hierarchy with columns, stored or virtual (raven_controls.h). */
+	R_WIDGET_TREE_TABLE = 0x023A,
+	/** Styled text edited: paragraphs, titles, lists, quotes, code; bold, italic, links; Markdown and HTML (raven_text_editor.h). */
+	R_WIDGET_RICH_TEXT_EDITOR = 0x023B,
+	/** The picture of a media player, with controls (raven_controls.h, VIDEO AND SOUND). */
+	R_WIDGET_VIDEO_VIEW = 0x023C,
 }
 export const R_WIDGET_VBOX: RWidgetType.R_WIDGET_VBOX;
 export const R_WIDGET_HBOX: RWidgetType.R_WIDGET_HBOX;
@@ -1237,6 +1261,10 @@ export const R_WIDGET_MAP_VIEW: RWidgetType.R_WIDGET_MAP_VIEW;
 export const R_WIDGET_CAROUSEL: RWidgetType.R_WIDGET_CAROUSEL;
 export const R_WIDGET_SYSTEM_WEB_VIEW: RWidgetType.R_WIDGET_SYSTEM_WEB_VIEW;
 export const R_WIDGET_DIFF_VIEW: RWidgetType.R_WIDGET_DIFF_VIEW;
+export const R_WIDGET_MERMAID_VIEW: RWidgetType.R_WIDGET_MERMAID_VIEW;
+export const R_WIDGET_TREE_TABLE: RWidgetType.R_WIDGET_TREE_TABLE;
+export const R_WIDGET_RICH_TEXT_EDITOR: RWidgetType.R_WIDGET_RICH_TEXT_EDITOR;
+export const R_WIDGET_VIDEO_VIEW: RWidgetType.R_WIDGET_VIDEO_VIEW;
 
 export enum RHAlign {
 	R_HALIGN_FILL = 0x0240,
@@ -1649,6 +1677,46 @@ export const R_SYSTEM_WEB_VIEW_LOADING: RSystemWebViewEvent.R_SYSTEM_WEB_VIEW_LO
 export const R_SYSTEM_WEB_VIEW_LOADED: RSystemWebViewEvent.R_SYSTEM_WEB_VIEW_LOADED;
 export const R_SYSTEM_WEB_VIEW_FAILED: RSystemWebViewEvent.R_SYSTEM_WEB_VIEW_FAILED;
 
+/** Where a media player is (Rmedia_player_get_state). */
+export enum RMediaState {
+	/** Nothing is loaded. */
+	R_MEDIA_EMPTY = 0x0CD0,
+	/** A file or an address is being opened: its duration and its size are not known yet. */
+	R_MEDIA_LOADING = 0x0CD1,
+	/** Loaded and still: paused, stopped, or loaded without being played. */
+	R_MEDIA_PAUSED = 0x0CD2,
+	R_MEDIA_PLAYING = 0x0CD3,
+	/** It played to its end (without Loop); Rmedia_player_play starts it again. */
+	R_MEDIA_ENDED = 0x0CD4,
+	/** It cannot be played (Rmedia_player_get_error). */
+	R_MEDIA_ERROR = 0x0CD5,
+}
+export const R_MEDIA_EMPTY: RMediaState.R_MEDIA_EMPTY;
+export const R_MEDIA_LOADING: RMediaState.R_MEDIA_LOADING;
+export const R_MEDIA_PAUSED: RMediaState.R_MEDIA_PAUSED;
+export const R_MEDIA_PLAYING: RMediaState.R_MEDIA_PLAYING;
+export const R_MEDIA_ENDED: RMediaState.R_MEDIA_ENDED;
+export const R_MEDIA_ERROR: RMediaState.R_MEDIA_ERROR;
+
+/** What a media player tells (Rmedia_player_set_event_callback). */
+export enum RMediaEvent {
+	/** The state changed (Rmedia_player_get_state). */
+	R_MEDIA_EVENT_STATE = 0x0CD8,
+	/** It is opened: its duration, the size of its picture and its tracks are known. */
+	R_MEDIA_EVENT_LOADED = 0x0CD9,
+	/** The position moved: about four times a second while it plays, and after a seek. */
+	R_MEDIA_EVENT_TIME = 0x0CDA,
+	/** It played to its end. With Loop it starts again instead, and this is not sent. */
+	R_MEDIA_EVENT_ENDED = 0x0CDB,
+	/** It cannot be played: a missing file, a format the system does not read... (Rmedia_player_get_error). */
+	R_MEDIA_EVENT_ERROR = 0x0CDC,
+}
+export const R_MEDIA_EVENT_STATE: RMediaEvent.R_MEDIA_EVENT_STATE;
+export const R_MEDIA_EVENT_LOADED: RMediaEvent.R_MEDIA_EVENT_LOADED;
+export const R_MEDIA_EVENT_TIME: RMediaEvent.R_MEDIA_EVENT_TIME;
+export const R_MEDIA_EVENT_ENDED: RMediaEvent.R_MEDIA_EVENT_ENDED;
+export const R_MEDIA_EVENT_ERROR: RMediaEvent.R_MEDIA_EVENT_ERROR;
+
 /** How the rows of a Table are selected (Rtable_set_selection_mode). */
 export enum RTableSelectionMode {
 	/** One row at a time (the default). */
@@ -1678,6 +1746,16 @@ export enum RTableColumnKind {
 export const R_TABLE_COLUMN_TEXT: RTableColumnKind.R_TABLE_COLUMN_TEXT;
 export const R_TABLE_COLUMN_CHECK: RTableColumnKind.R_TABLE_COLUMN_CHECK;
 export const R_TABLE_COLUMN_PROGRESS: RTableColumnKind.R_TABLE_COLUMN_PROGRESS;
+
+/** What a DatePicker chooses (SelectionMode="Single|Range" in XML). */
+export enum RDateSelectionMode {
+	/** One date (the default): Rdate_picker_get_date. */
+	R_DATE_SELECTION_SINGLE = 0x0D00,
+	/** A first and a last day: Rdate_picker_get_selection. */
+	R_DATE_SELECTION_RANGE = 0x0D01,
+}
+export const R_DATE_SELECTION_SINGLE: RDateSelectionMode.R_DATE_SELECTION_SINGLE;
+export const R_DATE_SELECTION_RANGE: RDateSelectionMode.R_DATE_SELECTION_RANGE;
 
 /** Shorthands of Rtext_editor_set_language for two languages. */
 export enum RSyntax {
@@ -1784,6 +1862,47 @@ export enum RMarkerKind {
 export const R_MARKER_ERROR: RMarkerKind.R_MARKER_ERROR;
 export const R_MARKER_WARNING: RMarkerKind.R_MARKER_WARNING;
 export const R_MARKER_INFO: RMarkerKind.R_MARKER_INFO;
+
+/** Looks of text: a bitmask. */
+export enum RRichTextStyle {
+	R_RICH_TEXT_BOLD = 1,
+	R_RICH_TEXT_ITALIC = 2,
+	R_RICH_TEXT_UNDERLINE = 4,
+	R_RICH_TEXT_STRIKETHROUGH = 8,
+	/** Inline code: a monospace font on a tile. */
+	R_RICH_TEXT_CODE = 0x0010,
+	/** Only in what Rrich_text_editor_get_style returns: the text is a link (Rrich_text_editor_set_link sets it). */
+	R_RICH_TEXT_LINK = 0x0020,
+}
+export const R_RICH_TEXT_BOLD: RRichTextStyle.R_RICH_TEXT_BOLD;
+export const R_RICH_TEXT_ITALIC: RRichTextStyle.R_RICH_TEXT_ITALIC;
+export const R_RICH_TEXT_UNDERLINE: RRichTextStyle.R_RICH_TEXT_UNDERLINE;
+export const R_RICH_TEXT_STRIKETHROUGH: RRichTextStyle.R_RICH_TEXT_STRIKETHROUGH;
+export const R_RICH_TEXT_CODE: RRichTextStyle.R_RICH_TEXT_CODE;
+export const R_RICH_TEXT_LINK: RRichTextStyle.R_RICH_TEXT_LINK;
+
+/** Kinds of paragraphs. */
+export enum RRichTextBlock {
+	R_RICH_TEXT_PARAGRAPH = 0x0CC0,
+	R_RICH_TEXT_HEADING_1 = 0x0CC1,
+	R_RICH_TEXT_HEADING_2 = 0x0CC2,
+	R_RICH_TEXT_HEADING_3 = 0x0CC3,
+	/** An item of a bulleted list. */
+	R_RICH_TEXT_BULLET_LIST = 0x0CC4,
+	/** An item of a numbered list: numbered 1, 2, 3... in its list and its level. */
+	R_RICH_TEXT_NUMBERED_LIST = 0x0CC5,
+	R_RICH_TEXT_QUOTE = 0x0CC6,
+	/** A line of a block of code: monospace, kept as typed, no looks. */
+	R_RICH_TEXT_CODE_BLOCK = 0x0CC7,
+}
+export const R_RICH_TEXT_PARAGRAPH: RRichTextBlock.R_RICH_TEXT_PARAGRAPH;
+export const R_RICH_TEXT_HEADING_1: RRichTextBlock.R_RICH_TEXT_HEADING_1;
+export const R_RICH_TEXT_HEADING_2: RRichTextBlock.R_RICH_TEXT_HEADING_2;
+export const R_RICH_TEXT_HEADING_3: RRichTextBlock.R_RICH_TEXT_HEADING_3;
+export const R_RICH_TEXT_BULLET_LIST: RRichTextBlock.R_RICH_TEXT_BULLET_LIST;
+export const R_RICH_TEXT_NUMBERED_LIST: RRichTextBlock.R_RICH_TEXT_NUMBERED_LIST;
+export const R_RICH_TEXT_QUOTE: RRichTextBlock.R_RICH_TEXT_QUOTE;
+export const R_RICH_TEXT_CODE_BLOCK: RRichTextBlock.R_RICH_TEXT_CODE_BLOCK;
 
 /** Buttons of a header bar. */
 export enum RHeaderButtons {
@@ -1955,6 +2074,32 @@ export enum RDiffFlags {
 export const R_DIFF_IGNORE_TRAILING_SPACE: RDiffFlags.R_DIFF_IGNORE_TRAILING_SPACE;
 export const R_DIFF_IGNORE_SPACE: RDiffFlags.R_DIFF_IGNORE_SPACE;
 export const R_DIFF_IGNORE_CASE: RDiffFlags.R_DIFF_IGNORE_CASE;
+
+export enum RMermaidKind {
+	/** No diagram: the text is empty, or could not be read (Rmermaid_view_get_error). */
+	R_MERMAID_NONE = 0x0CF0,
+	R_MERMAID_FLOWCHART = 0x0CF1,
+	R_MERMAID_SEQUENCE = 0x0CF2,
+	R_MERMAID_STATE = 0x0CF3,
+	R_MERMAID_PIE = 0x0CF4,
+}
+export const R_MERMAID_NONE: RMermaidKind.R_MERMAID_NONE;
+export const R_MERMAID_FLOWCHART: RMermaidKind.R_MERMAID_FLOWCHART;
+export const R_MERMAID_SEQUENCE: RMermaidKind.R_MERMAID_SEQUENCE;
+export const R_MERMAID_STATE: RMermaidKind.R_MERMAID_STATE;
+export const R_MERMAID_PIE: RMermaidKind.R_MERMAID_PIE;
+
+export enum RMermaidFit {
+	/** Scaled down to the width of the widget, never up (the default). */
+	R_MERMAID_FIT_WIDTH = 0x0CF8,
+	/** Its own size (times the zoom); put it in a ScrollBox to scroll. */
+	R_MERMAID_FIT_NONE = 0x0CF9,
+	/** Scaled up or down to fill the widget, its proportions kept. */
+	R_MERMAID_FIT_CONTAIN = 0x0CFA,
+}
+export const R_MERMAID_FIT_WIDTH: RMermaidFit.R_MERMAID_FIT_WIDTH;
+export const R_MERMAID_FIT_NONE: RMermaidFit.R_MERMAID_FIT_NONE;
+export const R_MERMAID_FIT_CONTAIN: RMermaidFit.R_MERMAID_FIT_CONTAIN;
 
 /** How much a notification of the system asks for attention (Rnotification_show). */
 export enum RNotificationUrgency {
@@ -2139,6 +2284,25 @@ export const R_HAPTIC_SELECTION: RHaptic.R_HAPTIC_SELECTION;
 export const R_HAPTIC_SUCCESS: RHaptic.R_HAPTIC_SUCCESS;
 export const R_HAPTIC_WARNING: RHaptic.R_HAPTIC_WARNING;
 export const R_HAPTIC_ERROR: RHaptic.R_HAPTIC_ERROR;
+
+/** Which request an answer given after a restart was for (Rdevice_set_restored_callback). */
+export enum RDeviceRequest {
+	/** Rfile_open_async. */
+	R_DEVICE_REQUEST_OPEN_FILES = 0x0C50,
+	/** Rfile_save_async, Rfile_export_async. */
+	R_DEVICE_REQUEST_SAVE_FILE = 0x0C51,
+	/** Rfile_select_folder_async. */
+	R_DEVICE_REQUEST_SELECT_FOLDER = 0x0C52,
+	/** Rcamera_take_photo. */
+	R_DEVICE_REQUEST_TAKE_PHOTO = 0x0C53,
+	/** Rphoto_pick. */
+	R_DEVICE_REQUEST_PICK_PHOTOS = 0x0C54,
+}
+export const R_DEVICE_REQUEST_OPEN_FILES: RDeviceRequest.R_DEVICE_REQUEST_OPEN_FILES;
+export const R_DEVICE_REQUEST_SAVE_FILE: RDeviceRequest.R_DEVICE_REQUEST_SAVE_FILE;
+export const R_DEVICE_REQUEST_SELECT_FOLDER: RDeviceRequest.R_DEVICE_REQUEST_SELECT_FOLDER;
+export const R_DEVICE_REQUEST_TAKE_PHOTO: RDeviceRequest.R_DEVICE_REQUEST_TAKE_PHOTO;
+export const R_DEVICE_REQUEST_PICK_PHOTOS: RDeviceRequest.R_DEVICE_REQUEST_PICK_PHOTOS;
 
 /**
  * How a spring moves. Animations in Raven are springs, as on iOS: a value is
@@ -3787,8 +3951,33 @@ export type RTableSortCallback = (table: Rid, column: number, descending: number
  */
 export type RTableCellEditedCallback = (table: Rid, row: number, column: number, text: string | null, user_data: Pointer | null) => number | boolean;
 
+/** Called when a node opens (before its children are asked: they can be added or loaded then) or closes. */
+export type RTreeTableExpandCallback = (tree_table: Rid, node: number, expanded: number, user_data: Pointer | null) => void;
+
+/** Virtual tree: how many children `node` has (0: the top-level nodes). */
+export type RTreeTableChildCountCallback = (tree_table: Rid, node: number, user_data: Pointer | null) => number | boolean;
+
+/** Virtual tree: the child of `parent` at `index` (0 .. count - 1), a positive number naming it. */
+export type RTreeTableChildCallback = (tree_table: Rid, parent: number, index: number, user_data: Pointer | null) => number | boolean;
+
+/** Virtual tree: whether `node` has children (or may have: a folder not read yet), to draw its chevron. */
+export type RTreeTableHasChildrenCallback = (tree_table: Rid, node: number, user_data: Pointer | null) => number | boolean;
+
+/** Virtual tree: the text of a cell of `node`. NULL is "". */
+export type RTreeTableNodeTextCallback = (tree_table: Rid, node: number, column: number, user_data: Pointer | null) => string | null;
+
+/** Virtual tree: the icon of `node` (a texture, Ricon_get("folder")), or R_INVALID_ID. */
+export type RTreeTableNodeIconCallback = (tree_table: Rid, node: number, user_data: Pointer | null) => Rid;
+
 /** Called when the user chooses a date. This also fires the action of the widget. */
 export type RDateChangedCallback = (date_picker: Rid, year: number, month: number, day: number, user_data: Pointer | null) => void;
+
+/**
+ * Called once per range the user chooses (in the calendar or with a
+ * preset), not on the first click. The changed callback is called then too,
+ * with the first day, and the action of the widget is fired.
+ */
+export type RDateSelectionCallback = (date_picker: Rid, start_year: number, start_month: number, start_day: number, end_year: number, end_month: number, end_day: number, user_data: Pointer | null) => void;
 
 /** Called when the user changes the time. This also fires the action of the widget. */
 export type RTimeChangedCallback = (time_picker: Rid, hour: number, minute: number, second: number, user_data: Pointer | null) => void;
@@ -3855,6 +4044,10 @@ export type RSystemWebViewMessageCallback = (view: Rid, message: string | null, 
 
 export type RSystemWebViewEventCallback = (view: Rid, event: RSystemWebViewEvent, user_data: Pointer | null) => void;
 
+export type RMediaEventCallback = (player: Rid, event: RMediaEvent, user_data: Pointer | null) => void;
+
+export type RVideoViewFullscreenCallback = (view: Rid, fullscreen: number, user_data: Pointer | null) => void;
+
 /** Called when the user zoomed (to zoom other editors the same, or to keep it for the next time). */
 export type RTextEditorZoomCallback = (editor: Rid, zoom: number, user_data: Pointer | null) => void;
 
@@ -3881,6 +4074,17 @@ export type RTextEditorHoverCallback = (editor: Rid, line: number, column: numbe
  * (OnChanged in XML) fires at the same time.
  */
 export type RTextEditorChangedCallback = (editor: Rid, user_data: Pointer | null) => void;
+
+/** Called after each change of the document (typing, pasting, undoing, formatting, the set functions). The action of the widget (OnChanged) fires too. */
+export type RRichTextChangedCallback = (editor: Rid, user_data: Pointer | null) => void;
+
+/**
+ * Called when a link is followed: Ctrl+click (Cmd+click), or a
+ * click when the editor is read-only. Without a callback, a link
+ * written action:name fires the action "name" and http, https and mailto
+ * links open in the browser (Ropen_url).
+ */
+export type RRichTextLinkCallback = (editor: Rid, url: string | null, user_data: Pointer | null) => void;
 
 /** Called when the tray icon is clicked (Rtray_set_clicked_callback). */
 export type RTrayClickedCallback = (tray: Rid, button: RMouseButton, user_data: Pointer | null) => void;
@@ -3992,6 +4196,13 @@ export type RPermissionCallback = (permission: RPermission, status: RPermissionS
  * R_DEVICE_DONE. Called on the UI thread, once.
  */
 export type RDeviceCallback = (result: RDeviceResult, files: RPickedFile | null, count: number, user_data: Pointer | null) => void;
+
+/**
+ * The answer to a request made before the application was started
+ * again (Rdevice_set_restored_callback): `request` tells which kind it was,
+ * the rest is what its RDeviceCallback would have been given.
+ */
+export type RDeviceRestoredCallback = (request: RDeviceRequest, result: RDeviceResult, files: RPickedFile | null, count: number, user_data: Pointer | null) => void;
 
 /**
  * Called on the render thread each time the window is rendered.
@@ -4436,6 +4647,29 @@ export function Rwindow_create(title: string | null, width: number, height: numb
 export function Rwindow_destroy(window: Rid): void;
 
 export function Rwindow_is_valid(window: Rid): number;
+
+/**
+ * Number of windows of the application: every window made with
+ * Rwindow_create or from XML that is not destroyed yet, the hidden ones,
+ * the splash screen, owned windows (Rwindow_set_owner), the floating
+ * windows of dock areas and a window Raven opened to show a dialog
+ * included. The window of an inspector (Rwindow_get_inspector) and the
+ * one that shows an island in the camera housing are not counted: they
+ * belong to their window. A window is no longer counted from the moment
+ * it starts to be destroyed (Rwindow_destroy, closed, or with its
+ * owner). Menus, lists and popups are inside their window
+ * (Rwindow_get_popup_count).
+ */
+export function Rwindow_get_count(): number;
+
+/**
+ * Returns: The index-th window, from 0 to Rwindow_get_count() - 1, in the
+ * order they were created; R_INVALID_ID out of range. Destroying a window
+ * moves the ones after it down, and takes the windows it owns with it:
+ * to destroy several, read the handles first, then destroy the ones that
+ * are still valid (Rwindow_is_valid).
+ */
+export function Rwindow_get_at(index: number): Rid;
 
 /**
  * Sets the root widget of the window. The window takes ownership of
@@ -4909,6 +5143,92 @@ export function Rdrag_external_is_active(): number;
 export function Rwindow_register_shortcut(window: Rid, key: RKey, modifiers: number, action: string | null): void;
 
 export function Rwindow_unregister_shortcut(window: Rid, key: RKey, modifiers: number): void;
+
+/**
+ * The name of the application, as a reverse domain name
+ * ("com.example.notes"): the folder of its remembered state. May be
+ * called before Rinit. Without it, RInitDesc::app_name is used, else
+ * "raven". Characters other than letters, digits, '.', '-' and '_'
+ * become '_'.
+ */
+export function Rapp_set_id(id: string | null): void;
+
+/** Returns: The id given to Rapp_set_id, else RInitDesc::app_name, else "raven". */
+export function Rapp_get_id(): string | null;
+
+/**
+ * Remembers the window under `key` (several windows take
+ * different keys): what was saved under that key is put back now, the
+ * size and place at once and the state of the widgets at the next
+ * layout, then the window is saved as it changes. NULL stops remembering
+ * it (what was saved stays). To see no jump from the default size,
+ * create the window with R_WINDOW_HIDDEN, call this, then Rwindow_show
+ * (XML does that for Remember="key").
+ */
+export function Rwindow_set_remember(window: Rid, key: string | null): void;
+
+/** Returns: The key given to Rwindow_set_remember, or NULL. */
+export function Rwindow_get_remember(window: Rid): string | null;
+
+/**
+ * Saves the window and its widgets now and writes the file.
+ * Returns: R_FALSE when the window is not remembered or the file cannot be written.
+ */
+export function Rwindow_save_state(window: Rid): number;
+
+/**
+ * Puts back what was saved for the window now (its widgets
+ * included): after the application has built content that was not there
+ * at Rwindow_set_remember. Returns: R_FALSE when nothing was saved for it.
+ */
+export function Rwindow_restore_state(window: Rid): number;
+
+/** Whether a widget, and what it contains, is remembered with its window. Default: R_REMEMBER_DEFAULT. */
+export function Rwidget_set_remember(widget: Rid, mode: RRemember): void;
+
+export function Rwidget_get_remember(widget: Rid): RRemember;
+
+/**
+ * Keeps a value of the application in the same file (the last
+ * file opened, a choice of the user): it is there at the next launch.
+ * NULL removes it. Written with the rest (Rstate_save to write now).
+ */
+export function Rstate_set_string(key: string | null, value: string | null): void;
+
+/** Returns: The value kept under `key`, or `fallback`. Valid until that value changes. */
+export function Rstate_get_string(key: string | null, fallback: string | null): string | null;
+
+/**
+ * Forgets everything remembered (windows, widgets and values); the
+ * file is emptied at the next save. A window still remembered is saved
+ * again when it changes or closes: Rwindow_set_remember(window, NULL)
+ * first for a next launch that starts from the defaults.
+ */
+export function Rstate_clear(): void;
+
+/** Writes what changed now. Returns: R_FALSE when the file cannot be written. */
+export function Rstate_save(): number;
+
+/**
+ * The file of the remembered state. NULL (the default): state.ini
+ * in a folder named after Rapp_get_id in RAVEN_STATE_DIR when that
+ * variable is set, else in
+ *   Windows   %APPDATA%
+ *   macOS     ~/Library/Application Support (iOS: in the sandbox of the application)
+ *   Linux     $XDG_STATE_HOME, else ~/.local/state
+ *   Android   the internal storage of the application
+ *   browsers  /persistent when the application mounted it (Rweb_mount_persistent): kept in IndexedDB
+ * A run driven by the environment (RAVEN_HEADLESS, RAVEN_SCRIPT...) has no
+ * file unless RAVEN_STATE_DIR is set or a path given here: it remembers in
+ * memory only, and Rstate_get_path gives "".
+ */
+export function Rstate_set_path(path: string | null): void;
+
+/** Returns: The file of the remembered state (it may not exist yet). */
+export function Rstate_get_path(): string | null;
+
+/** Seconds a change has to settle before it is written. Default: 1. */
+export function Rstate_set_save_delay(seconds: number): void;
 
 /** The settings every window follows, unless it has its own. */
 export function Rtouch_get_settings(settings: RTouchSettings | null): void;
@@ -5893,6 +6213,15 @@ export function Rlabel_set_markdown(label: Rid, enabled: number): void;
 
 export function Rlabel_get_markdown(label: Rid): number;
 
+/**
+ * Markdown: draws the blocks of code whose language is "mermaid"
+ * as diagrams (on by default; see MERMAID VIEW in raven_tools.h). Off,
+ * they are shown as code. A diagram wider than the label is scaled down.
+ */
+export function Rlabel_set_mermaid(label: Rid, enabled: number): void;
+
+export function Rlabel_get_mermaid(label: Rid): number;
+
 export function Rlabel_set_link_callback(label: Rid, callback: RLabelLinkCallback | PointerLike | null, user_data?: RPointer): void;
 
 /** The text of a Markdown label without its marks, as a reader sees it. Valid until the next call. */
@@ -6669,6 +6998,116 @@ export function Rtable_is_cell_checked(table: Rid, row: number, column: number):
 /** Stored rows: writes "1" or "0" in the cell (no callback is called). */
 export function Rtable_set_cell_checked(table: Rid, row: number, column: number, checked: number): void;
 
+/**
+ * Adds a node at the end of the children of `parent` (0: the top
+ * level), with its cells separated by '|' as in Rtable_add_row (NULL:
+ * empty). Returns: The number naming the node (> 0), or 0 on error.
+ */
+export function Rtree_table_add_node(tree_table: Rid, parent: number, cells: string | null): number;
+
+/** Adds a node among the children of `parent` at `index` (from 0; -1 or past the end: last). */
+export function Rtree_table_insert_node(tree_table: Rid, parent: number, index: number, cells: string | null): number;
+
+/** Removes a node and every node under it. */
+export function Rtree_table_remove_node(tree_table: Rid, node: number): void;
+
+/**
+ * Moves a node, with its subtree, among the children of `parent` at
+ * `index` (-1: last). A node cannot go under itself. Returns: R_TRUE when moved.
+ */
+export function Rtree_table_move_node(tree_table: Rid, node: number, parent: number, index: number): number;
+
+/** R_TRUE for a node of the tree table (0, the root, included). Virtual: a node expanded or shown. */
+export function Rtree_table_is_node_valid(tree_table: Rid, node: number): number;
+
+/** Stored nodes, shown or not (the root not counted). */
+export function Rtree_table_get_node_count(tree_table: Rid): number;
+
+/** The parent of a node (0 at the top level), -1 for none. Virtual: of a node expanded or shown. */
+export function Rtree_table_get_parent(tree_table: Rid, node: number): number;
+
+/** Children of a node (0: the top-level nodes). Virtual: asks the application. */
+export function Rtree_table_get_child_count(tree_table: Rid, node: number): number;
+
+/** The child of a node at `index`, or 0. Virtual: asks the application. */
+export function Rtree_table_get_child(tree_table: Rid, node: number, index: number): number;
+
+/** Level of a node: 0 at the top, -1 for none. Virtual: of a node expanded or shown. */
+export function Rtree_table_get_depth(tree_table: Rid, node: number): number;
+
+/** The text of a cell of a stored node, shown or not. */
+export function Rtree_table_set_node_cell(tree_table: Rid, node: number, column: number, text: string | null): void;
+
+/** The text of a cell of a node (virtual: asks the application). "" for none. */
+export function Rtree_table_get_node_cell(tree_table: Rid, node: number, column: number): string | null;
+
+/** An icon before the text of the first column (Ricon_get("folder"), any texture), R_INVALID_ID for none. */
+export function Rtree_table_set_node_icon(tree_table: Rid, node: number, texture: Rid): void;
+
+export function Rtree_table_get_node_icon(tree_table: Rid, node: number): Rid;
+
+/**
+ * A stored node shows a chevron before it has children
+ * (HasChildren="true"): opening it calls the expanded callback, where the
+ * application adds them (now, or later when they are loaded).
+ */
+export function Rtree_table_set_node_has_children(tree_table: Rid, node: number, has_children: number): void;
+
+/** Opens or closes a node (a node inside a closed one keeps the state it is given). */
+export function Rtree_table_set_expanded(tree_table: Rid, node: number, expanded: number): void;
+
+export function Rtree_table_is_expanded(tree_table: Rid, node: number): number;
+
+/** Opens a node and every node under it (0: the whole tree). Virtual: asks for every node under it. */
+export function Rtree_table_expand_all(tree_table: Rid, node: number): void;
+
+/** Closes a node and every node under it (0: the whole tree). */
+export function Rtree_table_collapse_all(tree_table: Rid, node: number): void;
+
+/** The node shown at a row, 0 for none. */
+export function Rtree_table_get_row_node(tree_table: Rid, row: number): number;
+
+/** The row a node is shown at, -1 when it is inside a closed node (or does not exist). */
+export function Rtree_table_get_node_row(tree_table: Rid, node: number): number;
+
+/** Opens the parents of a stored node and scrolls to it. */
+export function Rtree_table_reveal_node(tree_table: Rid, node: number): void;
+
+/** Reveals a node and makes it the selection (0: none); the selection callback is not called. */
+export function Rtree_table_select_node(tree_table: Rid, node: number): void;
+
+/** The node of the selected row (the last one clicked in multiple selection), 0 for none. */
+export function Rtree_table_get_selected_node(tree_table: Rid): number;
+
+/** Called when the user or the application opens or closes a node (lazy loading). */
+export function Rtree_table_set_expanded_callback(tree_table: Rid, callback: RTreeTableExpandCallback | PointerLike | null, user_data?: RPointer): void;
+
+/**
+ * Makes the tree virtual: the stored nodes are removed and the
+ * application gives the tree with the callbacks, asked for the rows
+ * drawn only. `has_children` may be NULL (the count is asked then).
+ * `child_count` NULL makes the tree stored again, empty.
+ */
+export function Rtree_table_set_virtual(tree_table: Rid, child_count: RTreeTableChildCountCallback | PointerLike | null, child: RTreeTableChildCallback | PointerLike | null, has_children: RTreeTableHasChildrenCallback | PointerLike | null, cell_text: RTreeTableNodeTextCallback | PointerLike | null, user_data?: RPointer): void;
+
+/** Virtual tree: the icons of the nodes. */
+export function Rtree_table_set_icon_callback(tree_table: Rid, callback: RTreeTableNodeIconCallback | PointerLike | null, user_data?: RPointer): void;
+
+/**
+ * Virtual tree: the children of `node` changed (0: anything, after a
+ * sort for instance). Their counts are asked again; the nodes that were
+ * open stay open, found again by their numbers.
+ */
+export function Rtree_table_refresh(tree_table: Rid, node: number): void;
+
+/** Vertical lines that join the children of a node (GuideLines="true"). */
+export function Rtree_table_set_guide_lines(tree_table: Rid, visible: number): void;
+
+export function Rtree_table_get_guide_lines(tree_table: Rid): number;
+
+/** Typing the first letters of a name goes to it (TypeSearch, on by default). */
+export function Rtree_table_set_type_search(tree_table: Rid, enabled: number): void;
+
 /** Sets the date (today when the picker is created). An invalid date is refused. */
 export function Rdate_picker_set_date(date_picker: Rid, year: number, month: number, day: number): void;
 
@@ -6707,6 +7146,66 @@ export function Rdate_picker_set_instant(date_picker: Rid, utc: number): void;
 
 /** The first instant of the date in the zone: its midnight (or, where the clocks skip midnight, the time they go to). */
 export function Rdate_picker_get_instant(date_picker: Rid): number;
+
+/**
+ * One date (default) or a range of two. In the range mode the field
+ * shows "first – last" in the Format of the picker (the placeholder while
+ * there is no range) and the calendar shows two months unless
+ * Rdate_picker_set_month_count says another number.
+ */
+export function Rdate_picker_set_selection_mode(date_picker: Rid, mode: RDateSelectionMode): void;
+
+export function Rdate_picker_get_selection_mode(date_picker: Rid): RDateSelectionMode;
+
+/**
+ * Sets the range (no callback is called): the ends are swapped if the
+ * first is the later, and kept inside the bounds of Rdate_picker_set_range.
+ * The date (Rdate_picker_get_date) becomes the first day. Selection="YYYY-MM-DD/YYYY-MM-DD" in XML.
+ */
+export function Rdate_picker_set_selection(date_picker: Rid, start_year: number, start_month: number, start_day: number, end_year: number, end_month: number, end_day: number): void;
+
+/** The range, first and last day included; R_FALSE (and zeros) when there is none. Any pointer may be NULL. */
+export function Rdate_picker_get_selection(date_picker: Rid): [result: number, start_year: number, start_month: number, start_day: number, end_year: number, end_month: number, end_day: number];
+
+/** No range any more: the field shows its placeholder. */
+export function Rdate_picker_clear_selection(date_picker: Rid): void;
+
+/**
+ * The range as instants of the time zone of the picker: the first
+ * instant of the first day, and the first instant of the day after the
+ * last one (an end excluded, so that the range holds its last day whole).
+ * R_FALSE (and zeros) when there is no range.
+ */
+export function Rdate_picker_get_selection_instants(date_picker: Rid): [result: number, start_utc: number, end_utc: number];
+
+export function Rdate_picker_set_selection_callback(date_picker: Rid, callback: RDateSelectionCallback | PointerLike | null, user_data?: RPointer): void;
+
+/** The months the calendar shows side by side, 1 to 3; 0 (default): 2 for a range, 1 for a date. Months="2" in XML. */
+export function Rdate_picker_set_month_count(date_picker: Rid, months: number): void;
+
+/** The months the calendar shows (the default resolved). */
+export function Rdate_picker_get_month_count(date_picker: Rid): number;
+
+/**
+ * The fewest and the most days a range chosen by the user can have,
+ * both ends counted (2 days = 1 night); 0: no limit. The days that would
+ * break them cannot be clicked as the second end. MinDays, MaxDays in XML.
+ */
+export function Rdate_picker_set_selection_limits(date_picker: Rid, min_days: number, max_days: number): void;
+
+/** Shown, dimmed, while a range picker has no range; NULL: "Start date – End date" (Raven.DateRangePlaceholder). */
+export function Rdate_picker_set_placeholder(date_picker: Rid, text: string | null): void;
+
+/**
+ * Adds a preset to the column at the left of the calendar: a click
+ * chooses its range at once. Presets="Today|Yesterday|Last7Days|Last30Days|ThisMonth|LastMonth"
+ * in XML adds those computed from the day they are used (their names: Raven.DatePresetToday...).
+ */
+export function Rdate_picker_add_preset(date_picker: Rid, label: string | null, start_year: number, start_month: number, start_day: number, end_year: number, end_month: number, end_day: number): void;
+
+export function Rdate_picker_clear_presets(date_picker: Rid): void;
+
+export function Rdate_picker_get_preset_count(date_picker: Rid): number;
 
 export function Rtime_picker_set_time(time_picker: Rid, hour: number, minute: number, second: number): void;
 
@@ -7406,9 +7905,174 @@ export function Rsystem_web_view_set_event_callback(view: Rid, callback: RSystem
 
 /**
  * The view of the system, to go further than these functions:
- * a WKWebView* on macOS and iOS. NULL where unsupported.
+ * a WKWebView* on macOS and iOS, an ICoreWebView2* on Windows (NULL
+ * until WebView2 has made the view, a moment after it is created). NULL
+ * where unsupported.
  */
 export function Rsystem_web_view_get_native_handle(view: Rid): Pointer | null;
+
+/** Returns: R_TRUE when the system can play media here (the framework is there). */
+export function Rmedia_is_supported(): number;
+
+/** Returns: The framework that plays: "AVFoundation", "Media Foundation", "GStreamer"; "" where none. */
+export function Rmedia_get_backend_name(): string | null;
+
+/** A player with nothing loaded, for sound or for pictures drawn by the application. */
+export function Rmedia_player_create(): Rid;
+
+/** Stops and deletes a player made by Rmedia_player_create (the one of a VideoView goes with it). */
+export function Rmedia_player_destroy(player: Rid): void;
+
+/** Returns: R_TRUE while the player exists (a sound of Rsound_play is gone once it ended). */
+export function Rmedia_player_is_valid(player: Rid): number;
+
+/**
+ * Opens a file; it is then paused at its start (R_MEDIA_LOADING,
+ * then R_MEDIA_PAUSED). What was loaded before is stopped.
+ * Returns: R_FALSE when it cannot even be opened (the state is then R_MEDIA_ERROR).
+ */
+export function Rmedia_player_load_file(player: Rid, path: string | null): number;
+
+/** Opens an address ("https://...", "file:///..."), where the system streams it. */
+export function Rmedia_player_load_url(player: Rid, url: string | null): number;
+
+/** Stops and lets go of what is loaded (R_MEDIA_EMPTY). */
+export function Rmedia_player_close(player: Rid): void;
+
+/** Returns: The file or address loaded, "" when none. */
+export function Rmedia_player_get_source(player: Rid): string | null;
+
+/** Plays. While it loads, it plays as soon as it can; at its end, it starts again. */
+export function Rmedia_player_play(player: Rid): void;
+
+export function Rmedia_player_pause(player: Rid): void;
+
+/** Pauses and goes back to the start. */
+export function Rmedia_player_stop(player: Rid): void;
+
+/** Goes to a time, in seconds from the start (playing or paused, it stays so). */
+export function Rmedia_player_seek(player: Rid, seconds: number): void;
+
+export function Rmedia_player_get_state(player: Rid): RMediaState;
+
+/** Returns: Seconds from the start. */
+export function Rmedia_player_get_position(player: Rid): number;
+
+/** Returns: Seconds; 0 while it loads, and for a live stream. */
+export function Rmedia_player_get_duration(player: Rid): number;
+
+/** Returns: R_TRUE when it has a picture; `width` and `height` (may be NULL) receive its size in pixels. */
+export function Rmedia_player_get_video_size(player: Rid): [result: number, width: number, height: number];
+
+export function Rmedia_player_has_audio(player: Rid): number;
+
+/** Returns: Why it cannot be played, "" when all is well. */
+export function Rmedia_player_get_error(player: Rid): string | null;
+
+/** The loudness, 0 (silent) to 1 (as recorded, the default). */
+export function Rmedia_player_set_volume(player: Rid, volume: number): void;
+
+export function Rmedia_player_get_volume(player: Rid): number;
+
+export function Rmedia_player_set_muted(player: Rid, muted: number): void;
+
+export function Rmedia_player_is_muted(player: Rid): number;
+
+/** R_TRUE: at its end it starts again (R_MEDIA_EVENT_ENDED is not sent). */
+export function Rmedia_player_set_loop(player: Rid, loop: number): void;
+
+export function Rmedia_player_get_loop(player: Rid): number;
+
+/** The speed: 1 normal, 0.5 half, 2 twice (0.25 to 4; the sound follows where the system can). */
+export function Rmedia_player_set_rate(player: Rid, rate: number): void;
+
+export function Rmedia_player_get_rate(player: Rid): number;
+
+/**
+ * The picture of now, as a texture to draw (Rdraw_image, an
+ * Image): brought up to date by this call, so call it each time you
+ * draw, from the UI thread. The same texture all along, while the size of
+ * the picture stays the same. R_INVALID_ID before the first picture.
+ */
+export function Rmedia_player_get_texture(player: Rid): Rid;
+
+/** Returns: The pictures taken from the stream since it was loaded (a measure of the frame rate, a test). */
+export function Rmedia_player_get_frame_count(player: Rid): number;
+
+/** Called when the player changes; `player` is the player itself, even for the player of a VideoView. */
+export function Rmedia_player_set_event_callback(player: Rid, callback: RMediaEventCallback | PointerLike | null, user_data?: RPointer): void;
+
+/**
+ * Plays a sound once, for the interface (a click, a chime), and
+ * forgets it: the player it makes deletes itself at the end, or on an
+ * error. Several play at once.
+ * volume 0 to 1.
+ * Returns: That player, valid until the sound ends (to stop it sooner);
+ * R_INVALID_ID when it cannot be played.
+ */
+export function Rsound_play(path: string | null, volume: number): Rid;
+
+/** Stops every sound of Rsound_play. */
+export function Rsound_stop_all(): void;
+
+/**
+ * VideoView: the picture of a media player, fitted in the widget as an
+ * Image (Rvideo_view_set_stretch), with controls over it when asked:
+ * play / pause, the time, a bar to go anywhere in it, the sound and its
+ * loudness, and full screen when the application handles it. The
+ * keyboard: Space or K plays and pauses, Left / Right go 5 seconds back
+ * and forth, Home / End to the start and the end, Up / Down change the
+ * loudness, M turns the sound off and on. A sound without picture shows
+ * its name. Where media cannot be played (Rmedia_is_supported) it shows
+ * why.
+ *
+ * The action of the widget (Rwidget_set_action, OnChanged in XML) is
+ * fired each time its state changes.
+ */
+export function Rvideo_view_create(): Rid;
+
+/** Returns: Its player, for every Rmedia_player_* function (they also take the VideoView itself). */
+export function Rvideo_view_get_player(view: Rid): Rid;
+
+/** Shortcuts for Rmedia_player_load_file / _load_url on its player; with AutoPlay, it plays. */
+export function Rvideo_view_load_file(view: Rid, path: string | null): number;
+
+export function Rvideo_view_load_url(view: Rid, url: string | null): number;
+
+/** R_TRUE: what is loaded plays at once (XML AutoPlay). Default R_FALSE. */
+export function Rvideo_view_set_autoplay(view: Rid, autoplay: number): void;
+
+export function Rvideo_view_get_autoplay(view: Rid): number;
+
+/** How the picture fills the widget, as an Image: R_STRETCH_FIT (the default) keeps all of it. */
+export function Rvideo_view_set_stretch(view: Rid, stretch: RStretch): void;
+
+export function Rvideo_view_get_stretch(view: Rid): RStretch;
+
+/**
+ * R_TRUE shows the controls over the bottom of the picture (XML
+ * Controls): always while it does not play, while the pointer moves
+ * over it or the keyboard uses them; they hide 3 seconds after. Default R_FALSE.
+ */
+export function Rvideo_view_set_controls(view: Rid, shown: number): void;
+
+export function Rvideo_view_get_controls(view: Rid): number;
+
+/** Returns: R_TRUE while the controls are shown (they hide while it plays). */
+export function Rvideo_view_are_controls_visible(view: Rid): number;
+
+/**
+ * The controls get a full screen button, which calls this with
+ * the state asked for: the application gives the view the room (hides
+ * what is around it, makes its window fill the screen) and the button
+ * shows the way back. NULL removes the button.
+ */
+export function Rvideo_view_set_fullscreen_callback(view: Rid, callback: RVideoViewFullscreenCallback | PointerLike | null, user_data?: RPointer): void;
+
+/** The state the button shows (also set by its clicks). */
+export function Rvideo_view_set_fullscreen(view: Rid, fullscreen: number): void;
+
+export function Rvideo_view_is_fullscreen(view: Rid): number;
 
 export function Rpdf_document_create(): Rid;
 
@@ -7886,6 +8550,140 @@ export function Rtheme_get_token_color(token: RToken): [r: number, g: number, b:
 export function Rtheme_clear_token_colors(): void;
 
 export function Rtext_editor_set_changed_callback(editor: Rid, callback: RTextEditorChangedCallback | PointerLike | null, user_data?: RPointer): void;
+
+export function Rrich_text_editor_create(): Rid;
+
+/** Replaces the document with Markdown (CommonMark: titles, lists, quotes, code, emphasis, links; <u> for underlined). Clears the history. XML: the text inside the element, or Markdown. */
+export function Rrich_text_editor_set_markdown(editor: Rid, markdown: string | null): void;
+
+/** The document as Markdown; set_markdown gives the same document back. Valid until the next call. */
+export function Rrich_text_editor_get_markdown(editor: Rid): string | null;
+
+/** Replaces the document with HTML, keeping what it can hold. Clears the history. XML: Html. */
+export function Rrich_text_editor_set_html(editor: Rid, html: string | null): void;
+
+/** The document as HTML (a fragment: h1-h3, p, ul / ol / li, blockquote, pre, strong, em, u, s, code, a). Valid until the next call. */
+export function Rrich_text_editor_get_html(editor: Rid): string | null;
+
+/** Replaces the document with plain text: a paragraph per line. Clears the history. */
+export function Rrich_text_editor_set_text(editor: Rid, text: string | null): void;
+
+/** The text without its looks, a line per paragraph. Valid until the next call. */
+export function Rrich_text_editor_get_text(editor: Rid): string | null;
+
+/** Types plain text in place of the selection, as one step of the history (the changed callback is called). */
+export function Rrich_text_editor_insert_text(editor: Rid, text: string | null): void;
+
+/** Puts HTML in place of the selection, as pasting it would (one step of the history). */
+export function Rrich_text_editor_insert_html(editor: Rid, html: string | null): void;
+
+/** Puts Markdown in place of the selection (one step of the history). */
+export function Rrich_text_editor_insert_markdown(editor: Rid, markdown: string | null): void;
+
+export function Rrich_text_editor_get_paragraph_count(editor: Rid): number;
+
+/** The text of a paragraph, without its looks. Valid until the next call. */
+export function Rrich_text_editor_get_paragraph_text(editor: Rid, paragraph: number): string | null;
+
+export function Rrich_text_editor_get_paragraph_block(editor: Rid, paragraph: number): RRichTextBlock;
+
+/** How deep an item of a list is (0: not in another list). */
+export function Rrich_text_editor_get_paragraph_indent(editor: Rid, paragraph: number): number;
+
+/** The looks (RRichTextStyle) of the character at `offset` of a paragraph. */
+export function Rrich_text_editor_get_style_at(editor: Rid, paragraph: number, offset: number): number;
+
+/** Selects from the anchor to the caret (equal: no selection, the caret there). */
+export function Rrich_text_editor_set_selection(editor: Rid, anchor_paragraph: number, anchor_offset: number, caret_paragraph: number, caret_offset: number): void;
+
+export function Rrich_text_editor_get_selection(editor: Rid): [anchor_paragraph: number, anchor_offset: number, caret_paragraph: number, caret_offset: number];
+
+export function Rrich_text_editor_select_all(editor: Rid): void;
+
+/** The selected text, without its looks. Valid until the next call. */
+export function Rrich_text_editor_get_selected_text(editor: Rid): string | null;
+
+/**
+ * Turns looks (RRichTextStyle, R_RICH_TEXT_LINK aside) on or off
+ * over the selection; with no selection, for what is typed next at the
+ * caret.
+ */
+export function Rrich_text_editor_set_style(editor: Rid, style: number, enabled: number): void;
+
+/** Turns a look off where all the selection has it, else on (Ctrl+B...). */
+export function Rrich_text_editor_toggle_style(editor: Rid, style: number): void;
+
+/**
+ * The looks the whole selection has (with no selection: those
+ * that what is typed will have), R_RICH_TEXT_LINK when some of it is a link.
+ */
+export function Rrich_text_editor_get_style(editor: Rid): number;
+
+/** Makes the paragraphs of the selection of a kind. Lines of code lose their looks. */
+export function Rrich_text_editor_set_block(editor: Rid, block: RRichTextBlock): void;
+
+/** The kind of the paragraph of the caret. */
+export function Rrich_text_editor_get_block(editor: Rid): RRichTextBlock;
+
+/** Indents (`levels` > 0) or outdents the items of lists of the selection (Tab, Shift+Tab). */
+export function Rrich_text_editor_indent(editor: Rid, levels: number): void;
+
+/**
+ * Makes the selection a link to `url` (NULL or "": no link any
+ * more). With no selection: the link the caret is in; outside of any, the
+ * address is typed as a link.
+ */
+export function Rrich_text_editor_set_link(editor: Rid, url: string | null): void;
+
+/** The address of the link at the caret (or at the start of the selection), NULL when there is none. */
+export function Rrich_text_editor_get_link(editor: Rid): string | null;
+
+/** Opens the bar where the address of the link of the selection is typed (Ctrl+K). */
+export function Rrich_text_editor_edit_link(editor: Rid): void;
+
+export function Rrich_text_editor_undo(editor: Rid): number;
+
+export function Rrich_text_editor_redo(editor: Rid): number;
+
+export function Rrich_text_editor_can_undo(editor: Rid): number;
+
+export function Rrich_text_editor_can_redo(editor: Rid): number;
+
+export function Rrich_text_editor_clear_history(editor: Rid): void;
+
+/** The text can be selected and copied, not changed; links follow on a plain click. XML: ReadOnly. */
+export function Rrich_text_editor_set_read_only(editor: Rid, read_only: number): void;
+
+export function Rrich_text_editor_is_read_only(editor: Rid): number;
+
+/** Text shown while the document is empty. XML: Placeholder. */
+export function Rrich_text_editor_set_placeholder(editor: Rid, text: string | null): void;
+
+/** Shows or hides the toolbar (shown by default). XML: Toolbar. */
+export function Rrich_text_editor_set_toolbar(editor: Rid, visible: number): void;
+
+export function Rrich_text_editor_get_toolbar(editor: Rid): number;
+
+/** Formats what is typed as Markdown ("# ", "- ", **bold**...), on by default. XML: MarkdownShortcuts. */
+export function Rrich_text_editor_set_markdown_shortcuts(editor: Rid, enabled: number): void;
+
+/** Underlines the misspelled words (off by default; widgets/spelling.c, as TextEditor). XML: SpellCheck, SpellLanguage. */
+export function Rrich_text_editor_set_spell_check(editor: Rid, enabled: number): void;
+
+export function Rrich_text_editor_set_spell_language(editor: Rid, language: string | null): void;
+
+/** The font of the text (titles are made from it, code is in the monospace font) and its size (0: the theme's). XML: Font, TextSize. */
+export function Rrich_text_editor_set_font(editor: Rid, font: Rid, size: number): void;
+
+/** Scrolls so that the caret is seen. */
+export function Rrich_text_editor_scroll_to_caret(editor: Rid): void;
+
+export function Rrich_text_editor_set_changed_callback(editor: Rid, callback: RRichTextChangedCallback | PointerLike | null, user_data?: RPointer): void;
+
+/** Called when the selection or the caret moved (to update a toolbar of the application). */
+export function Rrich_text_editor_set_selection_callback(editor: Rid, callback: RRichTextChangedCallback | PointerLike | null, user_data?: RPointer): void;
+
+export function Rrich_text_editor_set_link_callback(editor: Rid, callback: RRichTextLinkCallback | PointerLike | null, user_data?: RPointer): void;
 
 /** title Text shown in the bar; NULL shows the title of the window. */
 export function Rheader_bar_create(title: string | null): Rid;
@@ -8955,6 +9753,95 @@ export function Rdiff_view_get_selected_text(diff_view: Rid): string | null;
 /** Called when a line or its number is clicked (the action of the widget is fired too). */
 export function Rdiff_view_set_line_clicked_callback(diff_view: Rid, callback: RDiffViewLineCallback | PointerLike | null, user_data?: RPointer): void;
 
+export function Rmermaid_view_create(source: string | null): Rid;
+
+/** The text of the diagram (NULL: none). It is read and laid out again. */
+export function Rmermaid_view_set_source(view: Rid, source: string | null): void;
+
+export function Rmermaid_view_get_source(view: Rid): string | null;
+
+/** Reads the text of a file (a .mmd) as the diagram. Returns: R_FALSE when it cannot be read. */
+export function Rmermaid_view_load_file(view: Rid, path: string | null): number;
+
+/** The kind of diagram read; R_MERMAID_NONE for an empty text or an error. */
+export function Rmermaid_view_get_kind(view: Rid): RMermaidKind;
+
+/** The line (from 1) of the first error of the text; 0 when it was read. */
+export function Rmermaid_view_get_error_line(view: Rid): number;
+
+/** What the error is ("unknown statement \"foo\""); "" when none. */
+export function Rmermaid_view_get_error(view: Rid): string | null;
+
+/** "flowchart with 12 nodes and 11 links": the accessible name of the view. */
+export function Rmermaid_view_get_summary(view: Rid): string | null;
+
+/**
+ * The nodes of a flowchart or a state diagram (states, the start
+ * and end points), the participants of a sequence diagram, the slices of
+ * a pie.
+ */
+export function Rmermaid_view_get_node_count(view: Rid): number;
+
+/**
+ * A node: its name in the text, its label, and its rectangle in the
+ * units of the diagram (Rmermaid_view_get_scale gives the size on screen).
+ * Any pointer may be NULL. The texts are valid until the source changes.
+ * Returns: R_FALSE when `index` is out of range.
+ */
+export function Rmermaid_view_get_node(view: Rid, index: number): [result: number, id: string | null, label: string | null, x: number, y: number, width: number, height: number];
+
+/** Links of a graph, transitions of a state diagram, messages of a sequence diagram. */
+export function Rmermaid_view_get_edge_count(view: Rid): number;
+
+/** The nodes a link goes from and to (indices of Rmermaid_view_get_node), and its label. */
+export function Rmermaid_view_get_edge(view: Rid, index: number): [result: number, from: number, to: number, label: string | null];
+
+/** The size of the diagram in its own units (at the font size of the widget). */
+export function Rmermaid_view_get_diagram_size(view: Rid): [width: number, height: number];
+
+export function Rmermaid_view_set_fit(view: Rid, fit: RMermaidFit): void;
+
+export function Rmermaid_view_get_fit(view: Rid): RMermaidFit;
+
+/** A factor applied to the size of the diagram (1 by default; 0.25 to 8). */
+export function Rmermaid_view_set_zoom(view: Rid, zoom: number): void;
+
+export function Rmermaid_view_get_zoom(view: Rid): number;
+
+/** The scale the diagram is drawn at: the zoom, and what the fit made of it. */
+export function Rmermaid_view_get_scale(view: Rid): number;
+
+/**
+ * Writes the view as shown as a PNG file (the window is captured,
+ * Rwindow_capture). Returns: R_FALSE when the view is not in a shown
+ * window, the backend cannot capture, or the file cannot be written.
+ */
+export function Rmermaid_view_save_png(view: Rid, path: string | null): number;
+
+/** Writes the diagram as an SVG file, in the colors of the theme. */
+export function Rmermaid_view_save_svg(view: Rid, path: string | null): number;
+
+/**
+ * The diagram as an SVG document, to release with Rmemory_free.
+ * `size` receives its length in bytes, and may be NULL.
+ */
+export function Rmermaid_view_to_svg(view: Rid): Uint8Array | null;
+
+/**
+ * Reads a text without drawing it: what an editor checks as the
+ * user types. Callable from any thread.
+ * error_line Receives the line of the first error (from 1), 0 when none; may be NULL.
+ * Returns: The kind of diagram; R_MERMAID_NONE when the text is empty or has an error.
+ */
+export function Rmermaid_check(source: string | null): [result: RMermaidKind, error_line: number];
+
+/**
+ * What the first error of a text is ("unknown statement \"foo\""),
+ * to release with Rmemory_free; NULL when the text has none. `size`
+ * receives its length in bytes, and may be NULL. Callable from any thread.
+ */
+export function Rmermaid_check_message(source: string | null): Uint8Array | null;
+
 /**
  * Shows a widget as a dialog of a window. The window takes
  * ownership of `content`: it is deleted when the dialog closes, so read
@@ -9232,6 +10119,16 @@ export function Rhaptic_play(haptic: RHaptic): number;
  * closed. R_DEVICE_UNSUPPORTED on desktops.
  */
 export function Rshare_show(desc: RShareDesc | null, callback: RDeviceCallback | PointerLike | null, user_data?: RPointer): void;
+
+/**
+ * Sets the function that gets the answers to requests made before
+ * a restart. Set it at the start, after Rinit: the answers waiting are
+ * then given to it, and those that come later too, on the UI thread at a
+ * later frame (never inside this call), each once. Until a callback is
+ * set they are kept (Android: also across further restarts, for a day).
+ * `callback` NULL keeps them again. Forgotten by Rshutdown.
+ */
+export function Rdevice_set_restored_callback(callback: RDeviceRestoredCallback | Pointer | null, user_data?: RPointer): void;
 
 /** Shows a texture. R_INVALID_ID shows nothing. */
 export function Rviewport_set_texture(viewport: Rid, texture: Rid): void;
@@ -9993,6 +10890,16 @@ export function Rhost_permission_answer(permission: RPermission, status: RPermis
 export function Rhost_service_complete(request: number, result: RDeviceResult, files: readonly RPickedFile[] | null): void;
 
 /**
+ * The answer to a request made before the application was started
+ * again (an embedder whose process the system ended while its screen was
+ * in front), for the Rdevice_set_restored_callback of the application:
+ * `service` is the kind of request it was (not R_HOST_SERVICE_SHARE); the
+ * files are copied. Kept until the application sets the callback, then
+ * given to it at a later frame. Any thread.
+ */
+export function Rhost_service_restored(service: RHostService, result: RDeviceResult, files: readonly RPickedFile[] | null): void;
+
+/**
  * R_TRUE makes what is drawn depend only on what the test does:
  * every frame advances the animations by 1/60 s (Rset_animation_time_step),
  * and the carets of the text fields stay lit instead of blinking. R_FALSE
@@ -10001,6 +10908,20 @@ export function Rhost_service_complete(request: number, result: RDeviceResult, f
 export function Rtest_set_deterministic(enabled: number): void;
 
 export function Rtest_is_deterministic(): number;
+
+/**
+ * Media players (raven_controls.h, VIDEO AND SOUND) made from now
+ * on play a fake clip instead of their file: `duration` seconds of
+ * `width` x `height` pictures, `fps` per second, computed from the time
+ * (the red channel of the top-left pixel is the number of the picture,
+ * modulo 256), with a sound track. It plays on the clock of the
+ * animations, so with Rtest_set_deterministic each frame is 1/60 s of
+ * it. It opens at the first frame after the load; a source whose name
+ * contains "invalid" fails then, one that ends in .wav, .mp3, .m4a, .aac,
+ * .ogg or .flac has no picture. Rmedia_is_supported is then R_TRUE.
+ * A duration of 0 or less gives the media of the system back.
+ */
+export function Rtest_set_fake_media(duration: number, width: number, height: number, fps: number): void;
 
 /**
  * Returns: What the goldens of this run are made with, "OS-backend":

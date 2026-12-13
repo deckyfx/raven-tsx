@@ -417,6 +417,16 @@ const indexAndFlagEvent = (connect: Connect): NativeEvent => new NativeEvent(con
 	}
 }));
 
+/** The range a DatePicker gives: its first and last day, as `Selection` writes them. */
+const rangeEvent = (connect: Connect): NativeEvent => new NativeEvent(connect, (handlerOf) => nativeCallback(["u32", "i32", "i32", "i32", "i32", "i32", "i32"], "void", (id, startYear, startMonth, startDay, endYear, endMonth, endDay) => {
+	const widget = widgetOf(id);
+	const handler = handlerOf(widget) as ((start: string, end: string) => void) | undefined;
+	if (handler) {
+		const day = (year: NativeValue, month: NativeValue, date: NativeValue): string => `${numberOf(year)}-${two(numberOf(month))}-${two(numberOf(date))}`;
+		eventScope.run(() => handler(day(startYear, startMonth, startDay), day(endYear, endMonth, endDay)), () => controlledSync.run(widget));
+	}
+}));
+
 /** `OnClicked` of a Toast: the button of its message. */
 const toastActionEvent = new NativeEvent(r.Rtoast_set_action_callback, (handlerOf) => nativeCallback(["u32"], "void", (id) => {
 	const handler = handlerOf(widgetOf(id)) as (() => void) | undefined;
@@ -612,7 +622,11 @@ const WIDGET_EVENTS: Readonly<Record<string, Readonly<Record<string, NativeEvent
 		// (the text the user typed in a cell of an editable column: false refuses it)
 		OnCellEdited: refusableEvent(r.Rtable_set_cell_edited_callback, ["i32", "i32", "text"]),
 	},
-	DatePicker: { OnChanged: threeNumbersEvent(r.Rdate_picker_set_changed_callback, (year, month, day) => `${year}-${two(month)}-${two(day)}`) },
+	DatePicker: {
+		// (in a range, the first day; OnSelection gives the whole range, once it is chosen)
+		OnChanged: threeNumbersEvent(r.Rdate_picker_set_changed_callback, (year, month, day) => `${year}-${two(month)}-${two(day)}`),
+		OnSelection: rangeEvent(r.Rdate_picker_set_selection_callback),
+	},
 	TimePicker: { OnChanged: threeNumbersEvent(r.Rtime_picker_set_changed_callback, (hour, minute, second) => `${two(hour)}:${two(minute)}:${two(second)}`) },
 	Rating: { OnChanged: floatEvent(r.Rrating_set_changed_callback) },
 	Pagination: { OnChanged: indexEvent(r.Rpagination_set_changed_callback) },
@@ -663,6 +677,22 @@ const WIDGET_EVENTS: Readonly<Record<string, Readonly<Record<string, NativeEvent
 	},
 	ColorPicker: { OnChanged: readEvent(r.Rcolor_picker_set_changed_callback, ["f32", "f32", "f32", "f32"], (widget) => r.Rcolor_picker_get_hex(widget) ?? "") },
 	Label: { OnLink: textEvent(r.Rlabel_set_link_callback) },
+	// (the Table of widgets/table.c, whose rows are the nodes shown: rows, as Selected counts them)
+	TreeTable: {
+		OnChanged: indexEvent(r.Rtable_set_selection_changed_callback),
+		OnActivated: indexEvent(r.Rtable_set_activated_callback),
+		OnSort: indexAndFlagEvent(r.Rtable_set_sort_callback),
+		OnExpanded: indexAndFlagEvent(r.Rtree_table_set_expanded_callback),
+	},
+	RichTextEditor: {
+		// (the document as Markdown, as Text and Markdown write it)
+		OnChanged: readEvent(r.Rrich_text_editor_set_changed_callback, [], (widget) => r.Rrich_text_editor_get_markdown(widget) ?? ""),
+		// (given, it takes the place of what a link does without it: action:name, or the browser)
+		OnLink: textEvent(r.Rrich_text_editor_set_link_callback),
+		OnSelection: readEvent(r.Rrich_text_editor_set_selection_callback, [], () => undefined),
+	},
+	// (given, the controls get a full screen button, and this makes the room for the view)
+	VideoView: { OnFullscreen: flagEvent(r.Rvideo_view_set_fullscreen_callback) },
 	MenuItem: { OnClicked: readEvent(r.Rmenu_item_set_clicked_callback, [], (widget) => r.Rmenu_item_is_checked(widget) !== 0) },
 	Island: { OnChanged: flagEvent(r.Risland_set_changed_callback) },
 	Viewport: { OnResize: directEvent(r.Rviewport_set_resize_callback, ["i32", "i32"]) },
@@ -820,6 +850,8 @@ export const EVENT_VALUE_TYPES: Readonly<Record<string, Readonly<Record<string, 
 	Plot: { OnChanged: "line: number, value: number" },
 	Breadcrumb: { OnClicked: "number" },
 	TextEditor: { OnChanged: "string" },
+	RichTextEditor: { OnChanged: "string" },
+	TreeTable: { OnActivated: "number" },
 	ColorPicker: { OnChanged: "string" },
 	MenuItem: { OnClicked: "boolean" },
 	BlockEditor: { OnChanged: "number" },
@@ -904,6 +936,15 @@ export const EXTRA_PROPS: Readonly<Record<string, readonly string[]>> = {
 		"readonly OnHover?: (line: number, column: number) => string | null | void",
 	],
 	Label: ['readonly FontStyle?: "Regular" | "Bold" | "Italic" | "BoldItalic"', "readonly OnLink?: (url: string) => void"],
+	TreeTable: [
+		"readonly OnChanged?: (row: number) => void",
+		"readonly OnSort?: (column: number, descending: boolean) => void",
+		"readonly OnExpanded?: (node: number, expanded: boolean) => void",
+		MARKUP,
+	],
+	DatePicker: ["readonly OnSelection?: (start: string, end: string) => void"],
+	RichTextEditor: ["readonly OnLink?: (url: string) => void", "readonly OnSelection?: () => void"],
+	VideoView: ["readonly OnFullscreen?: (fullscreen: boolean) => void"],
 	Island: ["readonly OnChanged?: (expanded: boolean) => void"],
 	Viewport: ["readonly OnResize?: (width: number, height: number) => void"],
 	FileBrowser: [
