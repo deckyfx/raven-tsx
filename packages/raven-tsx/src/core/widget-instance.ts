@@ -210,13 +210,15 @@ const CONTROLLED: Readonly<Record<string, readonly ControlledValue[]>> = {
 			},
 		},
 		{
-			// (a range, "first/last", or none)
+			// (a range, "first/last", or none; a range the user chose says OnChanged, then OnSelection,
+			// whose handler reads the user's range: put back after it)
 			attribute: "Selection",
 			read: (widget) => {
 				const [chosen, startYear, startMonth, startDay, endYear, endMonth, endDay] = r.Rdate_picker_get_selection(widget);
 				return chosen ? `${startYear}-${twoDigits(startMonth)}-${twoDigits(startDay)}/${endYear}-${twoDigits(endMonth)}-${twoDigits(endDay)}` : "";
 			},
 			same: sameText,
+			deferred: true,
 		},
 	],
 	TimePicker: [{

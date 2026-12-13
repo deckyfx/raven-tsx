@@ -386,16 +386,20 @@ test("Rset_frame_callback gives a function of JavaScript its user data, as C wou
 	await mount(<VBox><Label Name="t">t</Label></VBox>);
 	const seen: (Pointer | null)[] = [];
 	const data = new Uint8Array(8);
+	// (emptied before each frame: a callback that failed, which the dispatch logs, leaves nothing)
 	raven.Rset_frame_callback((_delta, userData) => void seen.push(userData), data);
 	r.Rdraw_frame();
 	expect(seen.at(-1)).toBe(ptr(data));
+	seen.length = 0;
 	raven.Rset_frame_callback((_delta, userData) => void seen.push(userData), ptr(data));
 	r.Rdraw_frame();
 	expect(seen.at(-1)).toBe(ptr(data));
+	seen.length = 0;
 	// (an address as a bigint, as Node.js gives them, reaches it as an address of Bun: a number)
 	raven.Rset_frame_callback((_delta, userData) => void seen.push(userData), BigInt(ptr(data)));
 	r.Rdraw_frame();
 	expect(seen.at(-1)).toBe(ptr(data));
+	seen.length = 0;
 	raven.Rset_frame_callback((_delta, userData) => void seen.push(userData));
 	r.Rdraw_frame();
 	expect(seen.at(-1)).toBeNull();
@@ -1808,9 +1812,21 @@ test("a TreeTable gives rows as a Table does, the nodes opened, and keeps the ro
 
 test("a DatePicker of a range gives the range the user chose, and its Selection can be controlled", async () => {
 	const ranges: [string, string][] = [];
+	const held: number[][] = [];
+	// (OnChanged comes first: the range is put back after OnSelection, whose handler reads the user's)
 	await mount(
 		<VBox>
-			<DatePicker Name="d" SelectionMode="Range" Date="2026-11-03" Selection="2026-11-03/2026-11-05" OnSelection={(start, end) => ranges.push([start, end])} />
+			<DatePicker
+				Name="d"
+				SelectionMode="Range"
+				Date="2026-11-03"
+				Selection="2026-11-03/2026-11-05"
+				OnChanged={() => {}}
+				OnSelection={(start, end) => {
+					ranges.push([start, end]);
+					held.push(r.Rdate_picker_get_selection(find("d")));
+				}}
+			/>
 		</VBox>,
 	);
 	const widget = find("d");
@@ -1822,6 +1838,7 @@ test("a DatePicker of a range gives the range the user chose, and its Selection 
 	press(r.R_KEY_ENTER);
 	await settle();
 	expect(ranges).toEqual([["2026-11-03", "2026-11-10"]]);
+	expect(held).toEqual([[1, 2026, 11, 3, 2026, 11, 10]]);
 	// (Selection still says the first range: the user's is put back, as Date is)
 	expect(r.Rdate_picker_get_selection(widget)).toEqual([1, 2026, 11, 3, 2026, 11, 5]);
 });
